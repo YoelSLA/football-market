@@ -1,8 +1,8 @@
 package footballmarket.features.identity.domain.models;
 
+import footballmarket.common.util.TextNormalizer;
 import footballmarket.features.catalog.domain.models.player.Player;
 import footballmarket.features.identity.domain.records.PlayerIdentityAliases;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 
 /** Comparación conservadora de identidades sin puntuaciones ni acceso al proveedor. */
 public final class PlayerIdentityMatcher {
-  private static final Pattern MARKS = Pattern.compile("\\p{M}+");
   private static final Pattern SEPARATORS = Pattern.compile("[\\s-]+");
   private final PlayerIdentityAliases aliases;
 
@@ -246,8 +245,7 @@ public final class PlayerIdentityMatcher {
             .replace('æ', 'a')
             .replace('Œ', 'O')
             .replace('œ', 'o');
-    String withoutMarks =
-        MARKS.matcher(Normalizer.normalize(preprocessed, Normalizer.Form.NFD)).replaceAll("");
+    String withoutMarks = TextNormalizer.stripDiacritics(preprocessed);
     return SEPARATORS
         .matcher(withoutMarks.strip().toUpperCase(java.util.Locale.ROOT))
         .replaceAll(" ");

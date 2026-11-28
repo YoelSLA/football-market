@@ -17,14 +17,18 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface DashboardRepository extends JpaRepository<PlayerQuote, Long> {
 
-  @Query(
-      value =
-          """
-          WITH latest_quotes AS (
-            SELECT DISTINCT ON (q.player_id) q.*
-            FROM player_quotes q
-            ORDER BY q.player_id, q.effective_date DESC, q.calculated_at DESC, q.id DESC
-          )
+  String LATEST_QUOTES_CTE =
+      """
+      WITH latest_quotes AS (
+        SELECT DISTINCT ON (q.player_id) q.*
+        FROM player_quotes q
+        ORDER BY q.player_id, q.effective_date DESC, q.calculated_at DESC, q.id DESC
+      )
+      """;
+
+  String PLAYER_MOVER_BASE_QUERY =
+      LATEST_QUOTES_CTE
+          + """
           SELECT q.player_id AS "playerId",
                  p.name AS "name",
                  t.name AS "teamName",
@@ -41,113 +45,75 @@ public interface DashboardRepository extends JpaRepository<PlayerQuote, Long> {
           LEFT JOIN teams t ON t.id = p.team_id
           LEFT JOIN leagues l ON l.id = t.league_id
           WHERE q.previous_price IS NOT NULL AND q.previous_price > 0
-          ORDER BY "deltaPercentage" DESC, q.price DESC
-          LIMIT :limit
-          """,
+          """;
+
+  @Query(
+      value =
+          PLAYER_MOVER_BASE_QUERY + "ORDER BY \"deltaPercentage\" DESC, q.price DESC LIMIT :limit",
       nativeQuery = true)
   List<PlayerMoverProjection> findTopGainers(@Param("limit") int limit);
 
   @Query(
       value =
-          """
-          WITH latest_quotes AS (
-            SELECT DISTINCT ON (q.player_id) q.*
-            FROM player_quotes q
-            ORDER BY q.player_id, q.effective_date DESC, q.calculated_at DESC, q.id DESC
-          )
-          SELECT q.player_id AS "playerId",
-                 p.name AS "name",
-                 t.name AS "teamName",
-                 l.name AS "leagueName",
-                 p.position AS "position",
-                 p.image_url AS "imageUrl",
-                 q.price AS "currentPrice",
-                 q.previous_price AS "previousPrice",
-                 (q.price - q.previous_price) AS "deltaCredits",
-                 ROUND(((q.price - q.previous_price)::numeric / q.previous_price::numeric) * 100, 2) AS "deltaPercentage",
-                 q.score AS "score"
-          FROM latest_quotes q
-          JOIN players p ON p.id = q.player_id
-          LEFT JOIN teams t ON t.id = p.team_id
-          LEFT JOIN leagues l ON l.id = t.league_id
-          WHERE q.previous_price IS NOT NULL AND q.previous_price > 0
-          ORDER BY "deltaPercentage" ASC, q.price ASC
-          LIMIT :limit
-          """,
+          PLAYER_MOVER_BASE_QUERY + "ORDER BY \"deltaPercentage\" ASC, q.price ASC LIMIT :limit",
       nativeQuery = true)
   List<PlayerMoverProjection> findTopLosers(@Param("limit") int limit);
 
   @Query(
       value =
-          """
-          WITH latest_quotes AS (
-            SELECT DISTINCT ON (q.player_id) q.*
-            FROM player_quotes q
-            ORDER BY q.player_id, q.effective_date DESC, q.calculated_at DESC, q.id DESC
-          )
-          SELECT q.player_id AS "playerId",
-                 p.name AS "name",
-                 t.name AS "teamName",
-                 l.name AS "leagueName",
-                 p.position AS "position",
-                 p.image_url AS "imageUrl",
-                 q.score AS "whoScoredScore",
-                 q.price AS "currentPrice",
-                 ROUND(((q.score / (q.price::numeric / 100.0)) * 1000)::numeric, 2) AS "valueRatio"
-          FROM latest_quotes q
-          JOIN players p ON p.id = q.player_id
-          LEFT JOIN teams t ON t.id = p.team_id
-          LEFT JOIN leagues l ON l.id = t.league_id
-          WHERE q.score IS NOT NULL AND q.price > 0
-          ORDER BY "valueRatio" DESC, q.score DESC
-          LIMIT :limit
-          """,
+          LATEST_QUOTES_CTE
+              + """
+              SELECT q.player_id AS "playerId",
+                     p.name AS "name",
+                     t.name AS "teamName",
+                     l.name AS "leagueName",
+                     p.position AS "position",
+                     p.image_url AS "imageUrl",
+                     q.score AS "whoScoredScore",
+                     q.price AS "currentPrice",
+                     ROUND(((q.score / (q.price::numeric / 100.0)) * 1000)::numeric, 2) AS "valueRatio"
+              FROM latest_quotes q
+              JOIN players p ON p.id = q.player_id
+              LEFT JOIN teams t ON t.id = p.team_id
+              LEFT JOIN leagues l ON l.id = t.league_id
+              WHERE q.score IS NOT NULL AND q.price > 0
+              ORDER BY "valueRatio" DESC, q.score DESC
+              LIMIT :limit
+              """,
       nativeQuery = true)
   List<ValuePickProjection> findValuePicks(@Param("limit") int limit);
 
   @Query(
       value =
-          """
-          WITH latest_quotes AS (
-            SELECT DISTINCT ON (q.player_id) q.*
-            FROM player_quotes q
-            ORDER BY q.player_id, q.effective_date DESC, q.calculated_at DESC, q.id DESC
-          )
-          SELECT tl.id AS "listingId",
-                 tl.player_id AS "playerId",
-                 p.name AS "playerName",
-                 t.name AS "teamName",
-                 l.name AS "leagueName",
-                 p.image_url AS "imageUrl",
-                 tl.quantity AS "availableTokens",
-                 tl.unit_price AS "p2pUnitPrice",
-                 q.price AS "officialQuotePrice",
-                 ROUND(((q.price - tl.unit_price)::numeric / q.price::numeric) * 100, 2) AS "discountPercentage"
-          FROM token_listings tl
-          JOIN players p ON p.id = tl.player_id
-          LEFT JOIN teams t ON t.id = p.team_id
-          LEFT JOIN leagues l ON l.id = t.league_id
-          JOIN latest_quotes q ON q.player_id = tl.player_id
-          WHERE tl.status = 'ACTIVE'
-            AND tl.expires_at > :now
-            AND tl.unit_price < q.price
-          ORDER BY "discountPercentage" DESC, tl.created_at DESC
-          LIMIT :limit
-          """,
+          LATEST_QUOTES_CTE
+              + """
+              SELECT tl.id AS "listingId",
+                     tl.player_id AS "playerId",
+                     p.name AS "playerName",
+                     t.name AS "teamName",
+                     l.name AS "leagueName",
+                     p.image_url AS "imageUrl",
+                     tl.quantity AS "availableTokens",
+                     tl.unit_price AS "p2pUnitPrice",
+                     q.price AS "officialQuotePrice",
+                     ROUND(((q.price - tl.unit_price)::numeric / q.price::numeric) * 100, 2) AS "discountPercentage"
+              FROM token_listings tl
+              JOIN players p ON p.id = tl.player_id
+              LEFT JOIN teams t ON t.id = p.team_id
+              LEFT JOIN leagues l ON l.id = t.league_id
+              JOIN latest_quotes q ON q.player_id = tl.player_id
+              WHERE tl.status = 'ACTIVE'
+                AND tl.expires_at > :now
+                AND tl.unit_price < q.price
+              ORDER BY "discountPercentage" DESC, tl.created_at DESC
+              LIMIT :limit
+              """,
       nativeQuery = true)
   List<P2PDealProjection> findBestP2PDeals(
       @Param("now") OffsetDateTime now, @Param("limit") int limit);
 
   @Query(
-      value =
-          """
-          WITH latest_quotes AS (
-            SELECT DISTINCT ON (q.player_id) q.price
-            FROM player_quotes q
-            ORDER BY q.player_id, q.effective_date DESC, q.calculated_at DESC, q.id DESC
-          )
-          SELECT COALESCE(SUM(price * 100), 0) FROM latest_quotes
-          """,
+      value = LATEST_QUOTES_CTE + "SELECT COALESCE(SUM(price * 100), 0) FROM latest_quotes",
       nativeQuery = true)
   long calculateTotalMarketCap();
 

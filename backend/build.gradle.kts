@@ -255,10 +255,14 @@ tasks.withType<Test>().configureEach {
     val runningInCi = ciTests.get()
     useJUnitPlatform()
     systemProperty("user.timezone", "UTC")
-    // La campaña completa mantiene varios contextos Spring y contenedores PostgreSQL vivos a la vez.
-    // El tamaño por defecto (512 MB) resulta insuficiente y provoca OutOfMemoryError al cargar
-    // contextos posteriores, aunque cada clase pase ejecutada de forma aislada.
-    maxHeapSize = "2g"
+
+    // Paralelización por forks de JVM independientes (procesos aislados con memoria y contenedor propio).
+    val availableCores = Runtime.getRuntime().availableProcessors()
+    maxParallelForks = if (runningInCi) 2 else (availableCores / 4).coerceIn(2, 3)
+
+    // Ajustado para permitir múltiples forks concurrentes sin agotar la memoria física del host.
+    maxHeapSize = "1536m"
+
     // En CI se ejecutan tests frescos, sin invalidar compilación ni dependencias.
     outputs.upToDateWhen { !runningInCi }
     outputs.doNotCacheIf("Los tests deben ejecutarse efectivamente en CI") { runningInCi }

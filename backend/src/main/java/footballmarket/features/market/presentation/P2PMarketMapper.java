@@ -1,10 +1,6 @@
 package footballmarket.features.market.presentation;
 
 import footballmarket.features.market.application.P2PMarketQuery;
-import footballmarket.features.market.application.exceptions.InvalidPageSizeException;
-import footballmarket.features.market.application.exceptions.InvalidPaginationException;
-import footballmarket.features.market.application.exceptions.InvalidPriceRangeException;
-import footballmarket.features.market.application.exceptions.InvalidSortParameterException;
 import footballmarket.features.market.domain.records.P2PMarketCatalog;
 import footballmarket.features.market.domain.records.P2PMarketPlayer;
 import footballmarket.features.market.presentation.dtos.request.P2PMarketQueryRequestDTO;
@@ -12,7 +8,6 @@ import footballmarket.features.market.presentation.dtos.response.P2PMarketPageRe
 import footballmarket.features.market.presentation.dtos.response.P2PMarketPlayerResponseDTO;
 import footballmarket.features.market.presentation.dtos.response.P2PMarketPriceRangeResponseDTO;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 
@@ -38,75 +33,26 @@ public final class P2PMarketMapper {
    */
   public static P2PMarketQuery toQuery(
       P2PMarketQueryRequestDTO requestDTO, String[] rawSortValues) {
-    if (rawSortValues != null && rawSortValues.length > 1) {
-      throw new InvalidSortParameterException(
-          "Solo se admite un único criterio principal de ordenamiento");
-    }
+    MarketQueryValidationHelper.validateSingleSortParameter(rawSortValues);
+    int page = MarketQueryValidationHelper.resolvePage(requestDTO.page());
+    int size = MarketQueryValidationHelper.resolveSize(requestDTO.size(), 8);
+    MarketQueryValidationHelper.validatePriceRange(requestDTO.minPrice(), requestDTO.maxPrice());
 
-    int page = requestDTO.page() == null ? 0 : requestDTO.page();
-    if (page < 0) {
-      throw new InvalidPaginationException();
-    }
-
-    int size = requestDTO.size() == null ? 8 : requestDTO.size();
-    if (size < 1 || size > 100) {
-      throw new InvalidPageSizeException();
-    }
-
-    Long minPrice = requestDTO.minPrice();
-    Long maxPrice = requestDTO.maxPrice();
-
-    if (minPrice != null && minPrice < 0) {
-      throw new InvalidPriceRangeException("El precio mínimo no puede ser negativo");
-    }
-    if (maxPrice != null && maxPrice < 0) {
-      throw new InvalidPriceRangeException("El precio máximo no puede ser negativo");
-    }
-    if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
-      throw new InvalidPriceRangeException(
-          "El precio mínimo no puede ser mayor que el precio máximo");
-    }
-
-    String sortProperty = "price";
-    String sortDirection = "asc";
-
-    String rawSort = requestDTO.sort();
-    if (rawSort != null && !rawSort.isBlank()) {
-      String trimmedSort = rawSort.trim();
-      String[] parts = trimmedSort.split(",");
-      if (parts.length != 2) {
-        throw new InvalidSortParameterException(
-            "El parámetro sort debe tener el formato 'propiedad,direccion'");
-      }
-      String property = parts[0].trim().toLowerCase(Locale.ROOT);
-      String direction = parts[1].trim().toLowerCase(Locale.ROOT);
-
-      if (!ALLOWED_SORT_PROPERTIES.contains(property)
-          || !ALLOWED_SORT_DIRECTIONS.contains(direction)) {
-        throw new InvalidSortParameterException(
-            "Criterio o dirección de ordenamiento no permitida: " + trimmedSort);
-      }
-      sortProperty = property;
-      sortDirection = direction;
-    }
-
-    String search = requestDTO.search();
-    if (search != null) {
-      String trimmedSearch = search.trim();
-      search = trimmedSearch.isEmpty() ? null : trimmedSearch;
-    }
+    MarketQueryValidationHelper.SortCriteria sortCriteria =
+        MarketQueryValidationHelper.resolveSort(
+            requestDTO.sort(), "price", "asc", ALLOWED_SORT_PROPERTIES, ALLOWED_SORT_DIRECTIONS);
 
     return new P2PMarketQuery(
         page,
         size,
-        sortProperty,
-        sortDirection,
-        search,
+        sortCriteria.property(),
+        sortCriteria.direction(),
+        MarketQueryValidationHelper.trimToNull(requestDTO.search()),
         requestDTO.leagueId(),
         requestDTO.teamId(),
         requestDTO.position(),
-        minPrice,
-        maxPrice);
+        requestDTO.minPrice(),
+        requestDTO.maxPrice());
   }
 
   /**

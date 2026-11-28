@@ -165,12 +165,4 @@ public interface PlayerQuoteRepository extends JpaRepository<PlayerQuote, Long> 
    * @return {@code true} si existe al menos una fila de ese origen
    */
   boolean existsByOrigin(QuoteOrigin origin);
-
-  /**
-   * Cantidad de filas del origen indicado.
-   *
-   * @param origin origen de las filas contadas
-   * @return cantidad de filas de ese origen
-   */
-  long countByOrigin(QuoteOrigin origin);
 }

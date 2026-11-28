@@ -30,12 +30,6 @@ public interface PlayerStatisticsRunItemRepository
   boolean existsByPlayerIdAndExtractionDateAndSourceAndResult(
       Long playerId, LocalDate extractionDate, MetricSource source, PlayerExtractionResult result);
 
-  List<PlayerStatisticsRunItem> findByExtractionDateAndSourceAndResultOrderByFinishedAtDescIdDesc(
-      LocalDate extractionDate,
-      MetricSource source,
-      PlayerExtractionResult result,
-      Pageable pageable);
-
   /** Jugadores distintos confirmados para la fecha y el canal de la campaña. */
   @Query(
       "select count(distinct i.player.id) from PlayerStatisticsRunItem i"
