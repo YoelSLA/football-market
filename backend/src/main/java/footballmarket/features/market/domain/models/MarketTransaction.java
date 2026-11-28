@@ -3,6 +3,7 @@ package footballmarket.features.market.domain.models;
 import footballmarket.features.auth.domain.User;
 import footballmarket.features.catalog.domain.models.player.Player;
 import footballmarket.features.market.domain.exceptions.InvalidBuybackTransactionException;
+import footballmarket.features.market.domain.records.PartyBalanceSnapshot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -202,6 +203,39 @@ public class MarketTransaction {
         executedAt);
   }
 
+  /** Registra una compra confirmada utilizando fotografías de balance encapsuladas. */
+  public static MarketTransaction record(
+      User buyer,
+      User seller,
+      Player player,
+      int quantity,
+      long unitPrice,
+      long totalAmount,
+      PartyBalanceSnapshot buyerBalance,
+      PartyBalanceSnapshot sellerBalance,
+      OffsetDateTime quoteCalculatedAt,
+      String quoteStrategyVersion,
+      OffsetDateTime executedAt) {
+    return record(
+        buyer,
+        seller,
+        player,
+        quantity,
+        unitPrice,
+        totalAmount,
+        buyerBalance.creditsBefore(),
+        buyerBalance.creditsAfter(),
+        sellerBalance.creditsBefore(),
+        sellerBalance.creditsAfter(),
+        buyerBalance.tokensBefore(),
+        buyerBalance.tokensAfter(),
+        sellerBalance.tokensBefore(),
+        sellerBalance.tokensAfter(),
+        quoteCalculatedAt,
+        quoteStrategyVersion,
+        executedAt);
+  }
+
   /**
    * Registra una venta oficial confirmada conservando la cotización de referencia y la comisión
    * aplicados, además del precio neto y del importe transferido.
@@ -275,6 +309,43 @@ public class MarketTransaction {
         executedAt);
   }
 
+  /** Registra una venta oficial utilizando fotografías de balance encapsuladas. */
+  public static MarketTransaction recordBuyback(
+      User buyer,
+      User seller,
+      Player player,
+      int quantity,
+      long quotePrice,
+      int discountPercentage,
+      long unitPrice,
+      long totalAmount,
+      PartyBalanceSnapshot buyerBalance,
+      PartyBalanceSnapshot sellerBalance,
+      OffsetDateTime quoteCalculatedAt,
+      String quoteStrategyVersion,
+      OffsetDateTime executedAt) {
+    return recordBuyback(
+        buyer,
+        seller,
+        player,
+        quantity,
+        quotePrice,
+        discountPercentage,
+        unitPrice,
+        totalAmount,
+        buyerBalance.creditsBefore(),
+        buyerBalance.creditsAfter(),
+        sellerBalance.creditsBefore(),
+        sellerBalance.creditsAfter(),
+        buyerBalance.tokensBefore(),
+        buyerBalance.tokensAfter(),
+        sellerBalance.tokensBefore(),
+        sellerBalance.tokensAfter(),
+        quoteCalculatedAt,
+        quoteStrategyVersion,
+        executedAt);
+  }
+
   private static void requireBuybackInvariants(
       int quantity, long quotePrice, int discountPercentage, long unitPrice, long totalAmount) {
     if (quantity < 1) {
@@ -304,6 +375,37 @@ public class MarketTransaction {
       throw new InvalidBuybackTransactionException(
           "El importe debe ser exactamente la cantidad por el precio neto.");
     }
+  }
+
+  /** Registra una liquidación secundaria conservando la fábrica original de compra directa. */
+  public static MarketTransaction record(
+      User buyer,
+      User seller,
+      Player player,
+      int quantity,
+      long unitPrice,
+      long totalAmount,
+      PartyBalanceSnapshot buyerBalance,
+      PartyBalanceSnapshot sellerBalance,
+      OffsetDateTime quoteCalculatedAt,
+      String quoteStrategyVersion,
+      OffsetDateTime executedAt,
+      TokenListing listing) {
+    MarketTransaction transaction =
+        record(
+            buyer,
+            seller,
+            player,
+            quantity,
+            unitPrice,
+            totalAmount,
+            buyerBalance,
+            sellerBalance,
+            quoteCalculatedAt,
+            quoteStrategyVersion,
+            executedAt);
+    transaction.listing = listing;
+    return transaction;
   }
 
   /** Registra una liquidación secundaria conservando la fábrica original de compra directa. */

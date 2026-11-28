@@ -11,6 +11,88 @@ import java.util.Map;
 
 /** Fórmulas deterministas de atributos generales y GRL. */
 public final class AttributeValuationCalculator {
+
+  private static final Map<String, BigDecimal> GOALKEEPER_SAVING_WEIGHTS =
+      Map.of("saves_per_match", new BigDecimal(".60"), "saveOutOfBox", new BigDecimal(".40"));
+
+  private static final Map<String, BigDecimal> GOALKEEPER_DISTRIBUTION_WEIGHTS =
+      Map.of(
+          "pass_completion_percentage", new BigDecimal(".60"),
+          "successful_long_balls_per_match", new BigDecimal(".25"),
+          "passes_per_match", new BigDecimal(".15"));
+
+  private static final Map<String, BigDecimal> GOALKEEPER_ACTIVITY_WEIGHTS =
+      Map.of(
+          "clearances_per_match", new BigDecimal(".50"),
+          "aerial_duels_won_per_match", new BigDecimal(".30"),
+          "passes_per_match", new BigDecimal(".20"));
+
+  private static final BigDecimal GK_SAVING_SHARE = new BigDecimal(".55");
+  private static final BigDecimal GK_DISTRIBUTION_SHARE = new BigDecimal(".30");
+  private static final BigDecimal GK_ACTIVITY_SHARE = new BigDecimal(".15");
+
+  private static final Map<String, BigDecimal> SHOOTING_WEIGHTS =
+      Map.of(
+          "goalsPer90", new BigDecimal(".60"),
+          "shots_per_match", new BigDecimal(".25"),
+          "outside_box_goals_per_match", new BigDecimal(".15"));
+
+  private static final Map<String, BigDecimal> PASSING_WEIGHTS =
+      Map.of(
+          "pass_completion_percentage", new BigDecimal(".30"),
+          "key_passes_per_match", new BigDecimal(".25"),
+          "assistsPer90", new BigDecimal(".20"),
+          "successful_long_balls_per_match", new BigDecimal(".15"),
+          "passes_per_match", new BigDecimal(".10"));
+
+  private static final Map<String, BigDecimal> DRIBBLING_POSITIVE_WEIGHTS =
+      Map.of(
+          "dribbleSuccess", new BigDecimal(".55"),
+          "successful_dribbles_per_match", new BigDecimal(".30"));
+
+  private static final Map<String, BigDecimal> DRIBBLING_PENALTY_WEIGHTS =
+      Map.of(
+          "dispossessed_per_match", new BigDecimal(".60"),
+          "bad_controls_per_match", new BigDecimal(".40"));
+
+  private static final Map<String, BigDecimal> DEFENDING_POSITIVE_WEIGHTS =
+      Map.of(
+          "tackles_per_match", new BigDecimal(".35"),
+          "interceptions_per_match", new BigDecimal(".30"),
+          "clearances_per_match", new BigDecimal(".20"),
+          "blocksPerMatch", new BigDecimal(".15"));
+
+  private static final Map<String, BigDecimal> PHYSICAL_WEIGHTS =
+      Map.of(
+          "aerialWinRate", new BigDecimal(".60"),
+          "aerial_duels_won_per_match", new BigDecimal(".40"));
+
+  private static final Map<GeneralPosition, Map<String, BigDecimal>> GRL_WEIGHTS =
+      Map.of(
+          GeneralPosition.FORWARD,
+          Map.of(
+              "shooting", new BigDecimal(".35"),
+              "passing", new BigDecimal(".20"),
+              "dribbling", new BigDecimal(".25"),
+              "defending", new BigDecimal(".08"),
+              "physical", new BigDecimal(".12")),
+          GeneralPosition.MIDFIELDER,
+          Map.of(
+              "shooting", new BigDecimal(".16"),
+              "passing", new BigDecimal(".30"),
+              "dribbling", new BigDecimal(".22"),
+              "defending", new BigDecimal(".20"),
+              "physical", new BigDecimal(".12")),
+          GeneralPosition.DEFENDER,
+          Map.of(
+              "shooting", new BigDecimal(".09"),
+              "passing", new BigDecimal(".18"),
+              "dribbling", new BigDecimal(".13"),
+              "defending", new BigDecimal(".35"),
+              "physical", new BigDecimal(".25")),
+          GeneralPosition.GOALKEEPER,
+          Map.of());
+
   private AttributeValuationCalculator() {}
 
   public static AttributeValuation calculate(
@@ -22,99 +104,66 @@ public final class AttributeValuationCalculator {
     BigDecimal disciplinePenalty = ValuationMetricPipeline.disciplinePenalty(metrics.values());
     BigDecimal disciplineAdjustment =
         ValuationMetricPipeline.adjustment(properties.disciplineMaximumImpact(), disciplinePenalty);
-    BigDecimal shooting = null, passing = null, dribbling = null, defending = null, physical = null;
-    BigDecimal saving = null, distribution = null, activity = null, base;
+    BigDecimal shooting = null;
+    BigDecimal passing = null;
+    BigDecimal dribbling = null;
+    BigDecimal defending = null;
+    BigDecimal physical = null;
+    BigDecimal saving = null;
+    BigDecimal distribution = null;
+    BigDecimal activity = null;
+    BigDecimal base;
+
     if (metrics.position() == GeneralPosition.GOALKEEPER) {
-      saving = weighted(metrics, "saves_per_match", ".60", "saveOutOfBox", ".40");
+      saving = ValuationMetricPipeline.weighted(metrics.values(), GOALKEEPER_SAVING_WEIGHTS);
       distribution =
-          weighted(
-              metrics,
-              "pass_completion_percentage",
-              ".60",
-              "successful_long_balls_per_match",
-              ".25",
-              "passes_per_match",
-              ".15");
-      activity =
-          weighted(
-              metrics,
-              "clearances_per_match",
-              ".50",
-              "aerial_duels_won_per_match",
-              ".30",
-              "passes_per_match",
-              ".20");
+          ValuationMetricPipeline.weighted(metrics.values(), GOALKEEPER_DISTRIBUTION_WEIGHTS);
+      activity = ValuationMetricPipeline.weighted(metrics.values(), GOALKEEPER_ACTIVITY_WEIGHTS);
       base =
           saving
-              .multiply(new BigDecimal(".55"))
-              .add(distribution.multiply(new BigDecimal(".30")))
-              .add(activity.multiply(new BigDecimal(".15")));
+              .multiply(GK_SAVING_SHARE)
+              .add(distribution.multiply(GK_DISTRIBUTION_SHARE))
+              .add(activity.multiply(GK_ACTIVITY_SHARE));
     } else {
-      shooting =
-          weighted(
-              metrics,
-              "goalsPer90",
-              ".60",
-              "shots_per_match",
-              ".25",
-              "outside_box_goals_per_match",
-              ".15");
-      passing =
-          weighted(
-              metrics,
-              "pass_completion_percentage",
-              ".30",
-              "key_passes_per_match",
-              ".25",
-              "assistsPer90",
-              ".20",
-              "successful_long_balls_per_match",
-              ".15",
-              "passes_per_match",
-              ".10");
+      shooting = ValuationMetricPipeline.weighted(metrics.values(), SHOOTING_WEIGHTS);
+      passing = ValuationMetricPipeline.weighted(metrics.values(), PASSING_WEIGHTS);
+
       BigDecimal dribblingPositive =
-          weighted(metrics, "dribbleSuccess", ".55", "successful_dribbles_per_match", ".30");
+          ValuationMetricPipeline.weighted(metrics.values(), DRIBBLING_POSITIVE_WEIGHTS);
       BigDecimal dribblingPenalty =
-          weighted(metrics, "dispossessed_per_match", ".60", "bad_controls_per_match", ".40");
+          ValuationMetricPipeline.weighted(metrics.values(), DRIBBLING_PENALTY_WEIGHTS);
       dribbling =
           ValuationMetricPipeline.clamp(
               dribblingPositive.add(
                   ValuationMetricPipeline.adjustment(
                       properties.attributePenaltyMaximumImpact(), dribblingPenalty)));
+
       BigDecimal defendingPositive =
-          weighted(
-              metrics,
-              "tackles_per_match",
-              ".35",
-              "interceptions_per_match",
-              ".30",
-              "clearances_per_match",
-              ".20",
-              "blocksPerMatch",
-              ".15");
+          ValuationMetricPipeline.weighted(metrics.values(), DEFENDING_POSITIVE_WEIGHTS);
       BigDecimal defendingPenalty = metrics.value("dribbled_past_per_match");
       defending =
           ValuationMetricPipeline.clamp(
               defendingPositive.add(
                   ValuationMetricPipeline.adjustment(
                       properties.attributePenaltyMaximumImpact(), defendingPenalty)));
-      physical = weighted(metrics, "aerialWinRate", ".60", "aerial_duels_won_per_match", ".40");
+
+      physical = ValuationMetricPipeline.weighted(metrics.values(), PHYSICAL_WEIGHTS);
+
       Map<String, BigDecimal> attributes =
           Map.of(
-              "shooting",
-              shooting,
-              "passing",
-              passing,
-              "dribbling",
-              dribbling,
-              "defending",
-              defending,
-              "physical",
-              physical);
-      base = ValuationMetricPipeline.weighted(attributes, grlWeights(metrics.position()));
+              "shooting", shooting,
+              "passing", passing,
+              "dribbling", dribbling,
+              "defending", defending,
+              "physical", physical);
+      base =
+          ValuationMetricPipeline.weighted(
+              attributes, GRL_WEIGHTS.getOrDefault(metrics.position(), Map.of()));
     }
+
     BigDecimal raw = base.add(disciplineAdjustment, ValuationMetricPipeline.CONTEXT);
     BigDecimal result = ValuationMetricPipeline.applyConfidence(raw, metrics.confidence());
+
     return new AttributeValuation(
         player,
         date,
@@ -136,54 +185,5 @@ public final class AttributeValuationCalculator {
         result,
         metrics.imputedMetrics().toArray(String[]::new),
         calculatedAt);
-  }
-
-  private static BigDecimal weighted(PreparedValuationMetrics metrics, String... entries) {
-    java.util.LinkedHashMap<String, BigDecimal> weights = new java.util.LinkedHashMap<>();
-    for (int index = 0; index < entries.length; index += 2)
-      weights.put(entries[index], new BigDecimal(entries[index + 1]));
-    return ValuationMetricPipeline.weighted(metrics.values(), weights);
-  }
-
-  private static Map<String, BigDecimal> grlWeights(GeneralPosition position) {
-    return switch (position) {
-      case FORWARD ->
-          Map.of(
-              "shooting",
-              new BigDecimal(".35"),
-              "passing",
-              new BigDecimal(".20"),
-              "dribbling",
-              new BigDecimal(".25"),
-              "defending",
-              new BigDecimal(".08"),
-              "physical",
-              new BigDecimal(".12"));
-      case MIDFIELDER ->
-          Map.of(
-              "shooting",
-              new BigDecimal(".16"),
-              "passing",
-              new BigDecimal(".30"),
-              "dribbling",
-              new BigDecimal(".22"),
-              "defending",
-              new BigDecimal(".20"),
-              "physical",
-              new BigDecimal(".12"));
-      case DEFENDER ->
-          Map.of(
-              "shooting",
-              new BigDecimal(".09"),
-              "passing",
-              new BigDecimal(".18"),
-              "dribbling",
-              new BigDecimal(".13"),
-              "defending",
-              new BigDecimal(".35"),
-              "physical",
-              new BigDecimal(".25"));
-      case GOALKEEPER -> Map.of();
-    };
   }
 }

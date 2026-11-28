@@ -68,63 +68,50 @@ public class PlayerImageSynchronizationServiceImpl implements PlayerImageSynchro
         limit,
         teamId);
 
-    if (!this.executing.compareAndSet(false, true)) {
-      LOG.warn("Rechazado: ya existe otra sincronización activa");
-      throw new PlayerImageSyncInProgressException();
-    }
-
-    Long runId = null;
-    try {
-      runId =
-          this.transaction.execute(
-              status ->
-                  this.runs
-                      .saveAndFlush(new PlayerImageSyncRun(force, this.clock.instant()))
-                      .getId());
-
-      Long currentRunId = runId;
-      if (teamId != null) {
-        this.rosterSync.syncTeamRoster(currentRunId, teamId, force);
-      }
-
-      this.processBatch(currentRunId, force, missingOnly, limit, teamId);
-
-      Long completedId = runId;
-      PlayerImageSyncSummary summary =
-          this.transaction.execute(
-              status -> {
-                PlayerImageSyncRun run = this.runs.findById(completedId).orElseThrow();
-                run.complete(this.clock.instant());
-                return run.summary();
-              });
-
-      LOG.info("Sincronización concluida: run={}, estado={}", runId, summary.status());
-      return summary;
-
-    } catch (RuntimeException exception) {
-      LOG.error("Fallo global en sincronización: run={}", runId, exception);
-      if (runId != null) {
-        Long failedId = runId;
-        try {
-          this.transaction.executeWithoutResult(
-              status ->
-                  this.runs
-                      .findById(failedId)
-                      .ifPresent(run -> run.fail(this.clock.instant(), "GLOBAL_FAILURE")));
-        } catch (RuntimeException persistenceFailure) {
-          LOG.error("No se pudo cerrar el run fallido: run={}", failedId, persistenceFailure);
-        }
-      }
-      throw new PlayerImageSynchronizationException();
-    } finally {
-      this.executing.set(false);
-    }
+    return this.executeSync(
+        force,
+        "Sincronización concluida: run={}, estado={}",
+        "Fallo global en sincronización: run={}",
+        currentRunId -> {
+          if (teamId != null) {
+            this.rosterSync.syncTeamRoster(currentRunId, teamId, force);
+          }
+          this.processBatch(currentRunId, force, missingOnly, limit, teamId);
+        });
   }
 
   @Override
   public PlayerImageSyncSummary synchronizeRoster(boolean force, Long teamId) {
     LOG.info("Inicia sincronización por plantel: force={}, teamId={}", force, teamId);
 
+    return this.executeSync(
+        force,
+        "Sincronización por plantel concluida: run={}, estado={}",
+        "Fallo global en sincronización por plantel: run={}",
+        currentRunId -> {
+          if (teamId != null) {
+            this.rosterSync.syncTeamRoster(currentRunId, teamId, force);
+          } else {
+            List<Long> currentTeamIds =
+                this.transaction.execute(
+                    status ->
+                        this.teams.findByCurrentTrueOrderByIdAsc().stream()
+                            .map(Team::getId)
+                            .toList());
+            if (currentTeamIds != null) {
+              for (Long tId : currentTeamIds) {
+                this.rosterSync.syncTeamRoster(currentRunId, tId, force);
+              }
+            }
+          }
+        });
+  }
+
+  private PlayerImageSyncSummary executeSync(
+      boolean force,
+      String completeLog,
+      String failureLog,
+      java.util.function.Consumer<Long> action) {
     if (!this.executing.compareAndSet(false, true)) {
       LOG.warn("Rechazado: ya existe otra sincronización activa");
       throw new PlayerImageSyncInProgressException();
@@ -139,20 +126,7 @@ public class PlayerImageSynchronizationServiceImpl implements PlayerImageSynchro
                       .saveAndFlush(new PlayerImageSyncRun(force, this.clock.instant()))
                       .getId());
 
-      Long currentRunId = runId;
-      if (teamId != null) {
-        this.rosterSync.syncTeamRoster(currentRunId, teamId, force);
-      } else {
-        List<Long> currentTeamIds =
-            this.transaction.execute(
-                status ->
-                    this.teams.findByCurrentTrueOrderByIdAsc().stream().map(Team::getId).toList());
-        if (currentTeamIds != null) {
-          for (Long tId : currentTeamIds) {
-            this.rosterSync.syncTeamRoster(currentRunId, tId, force);
-          }
-        }
-      }
+      action.accept(runId);
 
       Long completedId = runId;
       PlayerImageSyncSummary summary =
@@ -163,11 +137,11 @@ public class PlayerImageSynchronizationServiceImpl implements PlayerImageSynchro
                 return run.summary();
               });
 
-      LOG.info("Sincronización por plantel concluida: run={}, estado={}", runId, summary.status());
+      LOG.info(completeLog, runId, summary.status());
       return summary;
 
     } catch (RuntimeException exception) {
-      LOG.error("Fallo global en sincronización por plantel: run={}", runId, exception);
+      LOG.error(failureLog, runId, exception);
       if (runId != null) {
         Long failedId = runId;
         try {

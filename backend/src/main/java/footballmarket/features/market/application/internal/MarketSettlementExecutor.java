@@ -12,6 +12,7 @@ import footballmarket.features.market.domain.models.MarketTransaction;
 import footballmarket.features.market.domain.models.PlayerToken;
 import footballmarket.features.market.domain.models.TokenListing;
 import footballmarket.features.market.domain.models.UserCredit;
+import footballmarket.features.market.domain.records.PartyBalanceSnapshot;
 import footballmarket.features.market.infraestructure.MarketTransactionRepository;
 import footballmarket.features.market.infraestructure.PlayerTokenRepository;
 import footballmarket.features.market.infraestructure.UserCreditRepository;
@@ -201,6 +202,31 @@ public class MarketSettlementExecutor {
     tokens.get(sellerId).transferTo(quantity, tokens.get(buyerId));
   }
 
+  public MarketTransaction recordOfficial(
+      User buyer,
+      User seller,
+      Player player,
+      int quantity,
+      CurrentQuote quote,
+      long totalAmount,
+      PartyBalanceSnapshot buyerBalance,
+      PartyBalanceSnapshot sellerBalance,
+      OffsetDateTime confirmedAt) {
+    return this.transactions.save(
+        MarketTransaction.record(
+            buyer,
+            seller,
+            player,
+            quantity,
+            quote.price(),
+            totalAmount,
+            buyerBalance,
+            sellerBalance,
+            quote.calculatedAt(),
+            quote.strategyVersion(),
+            confirmedAt));
+  }
+
   /**
    * Registra y persiste la transacción inmutable de auditoría para una compra en el Mercado
    * Oficial.
@@ -238,23 +264,44 @@ public class MarketSettlementExecutor {
       int sellerTokensBefore,
       int sellerTokensAfter,
       OffsetDateTime confirmedAt) {
+    return recordOfficial(
+        buyer,
+        seller,
+        player,
+        quantity,
+        quote,
+        totalAmount,
+        new PartyBalanceSnapshot(
+            buyerCreditsBefore, buyerCreditsAfter, buyerTokensBefore, buyerTokensAfter),
+        new PartyBalanceSnapshot(
+            sellerCreditsBefore, sellerCreditsAfter, sellerTokensBefore, sellerTokensAfter),
+        confirmedAt);
+  }
 
+  public MarketTransaction recordBuyback(
+      User buyer,
+      User seller,
+      Player player,
+      int quantity,
+      CurrentQuote quote,
+      int discountPercentage,
+      long unitPrice,
+      long totalAmount,
+      PartyBalanceSnapshot buyerBalance,
+      PartyBalanceSnapshot sellerBalance,
+      OffsetDateTime confirmedAt) {
     return this.transactions.save(
-        MarketTransaction.record(
+        MarketTransaction.recordBuyback(
             buyer,
             seller,
             player,
             quantity,
             quote.price(),
+            discountPercentage,
+            unitPrice,
             totalAmount,
-            buyerCreditsBefore,
-            buyerCreditsAfter,
-            sellerCreditsBefore,
-            sellerCreditsAfter,
-            buyerTokensBefore,
-            buyerTokensAfter,
-            sellerTokensBefore,
-            sellerTokensAfter,
+            buyerBalance,
+            sellerBalance,
             quote.calculatedAt(),
             quote.strategyVersion(),
             confirmedAt));
@@ -303,28 +350,43 @@ public class MarketSettlementExecutor {
       int sellerTokensBefore,
       int sellerTokensAfter,
       OffsetDateTime confirmedAt) {
+    return recordBuyback(
+        buyer,
+        seller,
+        player,
+        quantity,
+        quote,
+        discountPercentage,
+        unitPrice,
+        totalAmount,
+        new PartyBalanceSnapshot(
+            buyerCreditsBefore, buyerCreditsAfter, buyerTokensBefore, buyerTokensAfter),
+        new PartyBalanceSnapshot(
+            sellerCreditsBefore, sellerCreditsAfter, sellerTokensBefore, sellerTokensAfter),
+        confirmedAt);
+  }
 
+  public MarketTransaction recordP2P(
+      User buyer,
+      User seller,
+      TokenListing listing,
+      PartyBalanceSnapshot buyerBalance,
+      PartyBalanceSnapshot sellerBalance,
+      OffsetDateTime confirmedAt) {
     return this.transactions.save(
-        MarketTransaction.recordBuyback(
+        MarketTransaction.record(
             buyer,
             seller,
-            player,
-            quantity,
-            quote.price(),
-            discountPercentage,
-            unitPrice,
-            totalAmount,
-            buyerCreditsBefore,
-            buyerCreditsAfter,
-            sellerCreditsBefore,
-            sellerCreditsAfter,
-            buyerTokensBefore,
-            buyerTokensAfter,
-            sellerTokensBefore,
-            sellerTokensAfter,
-            quote.calculatedAt(),
-            quote.strategyVersion(),
-            confirmedAt));
+            listing.getPlayer(),
+            listing.getQuantity(),
+            listing.getUnitPrice(),
+            listing.getTotalAmount(),
+            buyerBalance,
+            sellerBalance,
+            listing.getQuoteCalculatedAt(),
+            listing.getQuoteStrategyVersion(),
+            confirmedAt,
+            listing));
   }
 
   /**
@@ -358,26 +420,14 @@ public class MarketSettlementExecutor {
       int sellerTokensBefore,
       int sellerTokensAfter,
       OffsetDateTime confirmedAt) {
-
-    return this.transactions.save(
-        MarketTransaction.record(
-            buyer,
-            seller,
-            listing.getPlayer(),
-            listing.getQuantity(),
-            listing.getUnitPrice(),
-            listing.getTotalAmount(),
-            buyerCreditsBefore,
-            buyerCreditsAfter,
-            sellerCreditsBefore,
-            sellerCreditsAfter,
-            buyerTokensBefore,
-            buyerTokensAfter,
-            sellerTokensBefore,
-            sellerTokensAfter,
-            listing.getQuoteCalculatedAt(),
-            listing.getQuoteStrategyVersion(),
-            confirmedAt,
-            listing));
+    return recordP2P(
+        buyer,
+        seller,
+        listing,
+        new PartyBalanceSnapshot(
+            buyerCreditsBefore, buyerCreditsAfter, buyerTokensBefore, buyerTokensAfter),
+        new PartyBalanceSnapshot(
+            sellerCreditsBefore, sellerCreditsAfter, sellerTokensBefore, sellerTokensAfter),
+        confirmedAt);
   }
 }
