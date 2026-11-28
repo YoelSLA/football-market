@@ -16,6 +16,7 @@ import footballmarket.features.market.domain.models.MarketTransaction;
 import footballmarket.features.market.domain.models.PlayerToken;
 import footballmarket.features.market.domain.models.UserCredit;
 import footballmarket.features.market.domain.records.BuyOrderRequest;
+import footballmarket.features.market.domain.records.PartyBalanceSnapshot;
 import footballmarket.features.quote.application.QuoteSource;
 import footballmarket.features.quote.application.exceptions.InvalidQuotePriceException;
 import footballmarket.features.quote.application.exceptions.QuoteContractViolationException;
@@ -106,6 +107,20 @@ public class OfficialBuyOrderExecutor {
     this.settlement.transfer(
         accounts, tokens, buyer.getId(), seller.getId(), totalAmount, order.quantity());
 
+    PartyBalanceSnapshot buyerBalance =
+        PartyBalanceSnapshot.of(
+            buyerCreditsBefore,
+            accounts.get(buyer.getId()).getAvailableCredits(),
+            buyerTokensBefore,
+            tokens.get(buyer.getId()).getQuantity());
+
+    PartyBalanceSnapshot sellerBalance =
+        PartyBalanceSnapshot.of(
+            sellerCreditsBefore,
+            accounts.get(seller.getId()).getAvailableCredits(),
+            sellerTokensBefore,
+            tokens.get(seller.getId()).getQuantity());
+
     // 13. Auditoría inmutable en la misma transacción.
     return this.settlement.recordOfficial(
         buyer,
@@ -114,14 +129,8 @@ public class OfficialBuyOrderExecutor {
         order.quantity(),
         quote,
         totalAmount,
-        buyerCreditsBefore,
-        accounts.get(buyer.getId()).getAvailableCredits(),
-        sellerCreditsBefore,
-        accounts.get(seller.getId()).getAvailableCredits(),
-        buyerTokensBefore,
-        tokens.get(buyer.getId()).getQuantity(),
-        sellerTokensBefore,
-        tokens.get(seller.getId()).getQuantity(),
+        buyerBalance,
+        sellerBalance,
         OffsetDateTime.now(this.marketClock));
   }
 

@@ -93,7 +93,8 @@ class DashboardMapperTest {
     @Test
     @DisplayName("Devuelve asignación vacía si la lista de posiciones es nula o vacía")
     void handlesNullOrEmptyPositions() {
-      DashboardAllocationDTO nullResult = DashboardMapper.toAllocation(null);
+      DashboardAllocationDTO nullResult =
+          DashboardMapper.toAllocation((List<PortfolioView.PortfolioPosition>) null);
       DashboardAllocationDTO emptyResult = DashboardMapper.toAllocation(List.of());
 
       assertThat(nullResult.byPosition()).isEmpty();

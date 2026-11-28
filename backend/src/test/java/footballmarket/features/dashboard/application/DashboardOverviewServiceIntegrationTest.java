@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import footballmarket.features.auth.application.AuthenticationService;
 import footballmarket.features.auth.domain.enums.UserRole;
 import footballmarket.features.auth.domain.records.CurrentUserView;
+import footballmarket.features.dashboard.application.impl.DashboardOverviewServiceImpl;
 import footballmarket.features.dashboard.infrastructure.DashboardRepository;
 import footballmarket.features.dashboard.presentation.dtos.response.DashboardOverviewResponseDTO;
 import footballmarket.features.portfolio.application.OperationHistoryService;
@@ -70,7 +71,7 @@ class DashboardOverviewServiceIntegrationTest {
         .thenReturn(historyView);
 
     DashboardOverviewService service =
-        new DashboardOverviewService(repository, portfolioService, authService, historyService);
+        new DashboardOverviewServiceImpl(repository, portfolioService, authService, historyService);
 
     DashboardOverviewResponseDTO result = service.getOverview("test@example.com");
 

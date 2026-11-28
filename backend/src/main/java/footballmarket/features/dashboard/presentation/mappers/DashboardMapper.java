@@ -1,5 +1,8 @@
 package footballmarket.features.dashboard.presentation.mappers;
 
+import footballmarket.features.dashboard.domain.models.DashboardAllocationCalculator;
+import footballmarket.features.dashboard.domain.records.AllocationItem;
+import footballmarket.features.dashboard.domain.records.DashboardAllocation;
 import footballmarket.features.dashboard.infrastructure.projections.P2PDealProjection;
 import footballmarket.features.dashboard.infrastructure.projections.PlayerMoverProjection;
 import footballmarket.features.dashboard.infrastructure.projections.ValuePickProjection;
@@ -13,16 +16,23 @@ import footballmarket.features.dashboard.presentation.dtos.response.DashboardVal
 import footballmarket.features.portfolio.domain.records.OperationHistoryView;
 import footballmarket.features.portfolio.domain.records.PortfolioView;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
+/**
+ * Mapper estático responsable de transformar modelos y proyecciones del Dashboard hacia DTOs de
+ * presentación HTTP.
+ */
 public final class DashboardMapper {
 
   private DashboardMapper() {}
 
+  /**
+   * Mapea los créditos disponibles y el resumen contable hacia el DTO de resumen financiero.
+   *
+   * @param availableCredits saldo disponible en créditos del usuario
+   * @param summary resumen contable del portafolio o null
+   * @return DTO con métricas financieras consolidadas
+   */
   public static DashboardFinancialSummaryDTO toFinancialSummary(
       long availableCredits, PortfolioView.PortfolioSummary summary) {
     if (summary == null) {
@@ -48,95 +58,51 @@ public final class DashboardMapper {
         summary.valuationComplete());
   }
 
-  public static DashboardAllocationDTO toAllocation(
-      List<PortfolioView.PortfolioPosition> positions) {
-    if (positions == null || positions.isEmpty()) {
+  /**
+   * Transforma el cálculo de asignación de activos de dominio hacia el DTO de presentación.
+   *
+   * @param allocation estructura de asignación calculada por el dominio
+   * @return DTO formateado para la interfaz
+   */
+  public static DashboardAllocationDTO toAllocation(DashboardAllocation allocation) {
+    if (allocation == null) {
       return new DashboardAllocationDTO(List.of(), List.of(), BigDecimal.ZERO, "Sin posiciones");
     }
 
-    long totalPortfolioValue = 0L;
-    Map<String, Long> posValues = new HashMap<>();
-    Map<String, Integer> posTokens = new HashMap<>();
+    List<AllocationItemDTO> byPosition =
+        allocation.byPosition().stream().map(DashboardMapper::toAllocationItem).toList();
+    List<AllocationItemDTO> byLeague =
+        allocation.byLeague().stream().map(DashboardMapper::toAllocationItem).toList();
 
-    Map<String, Long> leagueValues = new HashMap<>();
-    Map<String, Integer> leagueTokens = new HashMap<>();
-
-    long maxHoldingValue = 0L;
-    String topHoldingName = "Ninguno";
-
-    for (PortfolioView.PortfolioPosition pos : positions) {
-      if (!"OPEN".equalsIgnoreCase(pos.status())) {
-        continue;
-      }
-      long val = pos.currentValue() != null ? pos.currentValue() : pos.acquisitionCost();
-      totalPortfolioValue += val;
-
-      if (val > maxHoldingValue) {
-        maxHoldingValue = val;
-        topHoldingName = pos.playerName() != null ? pos.playerName() : "Desconocido";
-      }
-
-      String normPos = normalizePosition(pos.position());
-      posValues.put(normPos, posValues.getOrDefault(normPos, 0L) + val);
-      posTokens.put(normPos, posTokens.getOrDefault(normPos, 0) + pos.quantity());
-
-      String normLeague = normalizeLeague(pos.leagueName());
-      leagueValues.put(normLeague, leagueValues.getOrDefault(normLeague, 0L) + val);
-      leagueTokens.put(normLeague, leagueTokens.getOrDefault(normLeague, 0) + pos.quantity());
-    }
-
-    List<AllocationItemDTO> byPosition = new ArrayList<>();
-    List<Map.Entry<String, Long>> sortedPositions =
-        posValues.entrySet().stream()
-            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-            .toList();
-    for (Map.Entry<String, Long> entry : sortedPositions) {
-      BigDecimal pct =
-          totalPortfolioValue > 0
-              ? BigDecimal.valueOf(entry.getValue())
-                  .multiply(BigDecimal.valueOf(100))
-                  .divide(BigDecimal.valueOf(totalPortfolioValue), 2, RoundingMode.HALF_UP)
-              : BigDecimal.ZERO;
-      byPosition.add(
-          new AllocationItemDTO(
-              entry.getKey(),
-              getPositionLabel(entry.getKey()),
-              entry.getValue(),
-              pct,
-              posTokens.getOrDefault(entry.getKey(), 0)));
-    }
-
-    List<AllocationItemDTO> byLeague = new ArrayList<>();
-    List<Map.Entry<String, Long>> sortedLeagues =
-        leagueValues.entrySet().stream()
-            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-            .toList();
-    for (Map.Entry<String, Long> entry : sortedLeagues) {
-      BigDecimal pct =
-          totalPortfolioValue > 0
-              ? BigDecimal.valueOf(entry.getValue())
-                  .multiply(BigDecimal.valueOf(100))
-                  .divide(BigDecimal.valueOf(totalPortfolioValue), 2, RoundingMode.HALF_UP)
-              : BigDecimal.ZERO;
-      byLeague.add(
-          new AllocationItemDTO(
-              entry.getKey(),
-              getLeagueLabel(entry.getKey()),
-              entry.getValue(),
-              pct,
-              leagueTokens.getOrDefault(entry.getKey(), 0)));
-    }
-
-    BigDecimal topConcentration =
-        totalPortfolioValue > 0
-            ? BigDecimal.valueOf(maxHoldingValue)
-                .multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(totalPortfolioValue), 2, RoundingMode.HALF_UP)
-            : BigDecimal.ZERO;
-
-    return new DashboardAllocationDTO(byPosition, byLeague, topConcentration, topHoldingName);
+    return new DashboardAllocationDTO(
+        byPosition,
+        byLeague,
+        allocation.topConcentrationPercentage(),
+        allocation.topHoldingPlayerName());
   }
 
+  /**
+   * Sobrecarga de conveniencia que calcula y transforma las posiciones hacia el DTO de asignación.
+   *
+   * @param positions listado de posiciones del portafolio
+   * @return DTO de asignación calculado
+   */
+  public static DashboardAllocationDTO toAllocation(
+      List<PortfolioView.PortfolioPosition> positions) {
+    return toAllocation(DashboardAllocationCalculator.calculate(positions));
+  }
+
+  private static AllocationItemDTO toAllocationItem(AllocationItem item) {
+    return new AllocationItemDTO(
+        item.categoryKey(), item.label(), item.totalValue(), item.percentage(), item.tokenCount());
+  }
+
+  /**
+   * Mapea la proyección analítica de variación de precio hacia su DTO de presentación.
+   *
+   * @param p proyección con cotización actual y previa
+   * @return DTO con nombres y métricas formateadas
+   */
   public static DashboardPlayerMoverDTO toPlayerMover(PlayerMoverProjection p) {
     String[] names = splitName(p.getName());
     return new DashboardPlayerMoverDTO(
@@ -145,7 +111,7 @@ public final class DashboardMapper {
         names[1],
         p.getTeamName() != null ? p.getTeamName() : "Club",
         p.getLeagueName() != null ? p.getLeagueName() : "Liga",
-        normalizePosition(p.getPosition()),
+        DashboardAllocationCalculator.normalizePosition(p.getPosition()),
         p.getImageUrl(),
         p.getCurrentPrice() != null ? p.getCurrentPrice() : 0L,
         p.getPreviousPrice(),
@@ -154,6 +120,12 @@ public final class DashboardMapper {
         p.getScore());
   }
 
+  /**
+   * Mapea la proyección analítica de oportunidad de valor hacia su DTO de presentación.
+   *
+   * @param p proyección con score deportivo y precio
+   * @return DTO con ratio de valor
+   */
   public static DashboardValuePickDTO toValuePick(ValuePickProjection p) {
     String[] names = splitName(p.getName());
     return new DashboardValuePickDTO(
@@ -162,13 +134,19 @@ public final class DashboardMapper {
         names[1],
         p.getTeamName() != null ? p.getTeamName() : "Club",
         p.getLeagueName() != null ? p.getLeagueName() : "Liga",
-        normalizePosition(p.getPosition()),
+        DashboardAllocationCalculator.normalizePosition(p.getPosition()),
         p.getImageUrl(),
         p.getWhoScoredScore() != null ? p.getWhoScoredScore() : BigDecimal.ZERO,
         p.getCurrentPrice() != null ? p.getCurrentPrice() : 0L,
         p.getValueRatio() != null ? p.getValueRatio() : BigDecimal.ZERO);
   }
 
+  /**
+   * Mapea la proyección analítica de mejor descuento P2P hacia su DTO de presentación.
+   *
+   * @param p proyección con precio unitario P2P y cotización oficial
+   * @return DTO con porcentaje de descuento
+   */
   public static DashboardP2PDealDTO toP2PDeal(P2PDealProjection p) {
     return new DashboardP2PDealDTO(
         p.getListingId(),
@@ -183,6 +161,12 @@ public final class DashboardMapper {
         p.getDiscountPercentage() != null ? p.getDiscountPercentage() : BigDecimal.ZERO);
   }
 
+  /**
+   * Mapea la vista del historial de operaciones hacia el DTO de actividad reciente.
+   *
+   * @param historyView vista del historial de transacciones
+   * @return lista de DTOs de actividad reciente
+   */
   public static List<DashboardRecentActivityDTO> toRecentActivity(
       OperationHistoryView historyView) {
     if (historyView == null || historyView.transactions() == null) {
@@ -216,63 +200,5 @@ public final class DashboardMapper {
       return new String[] {trimmed.substring(0, lastSpace), trimmed.substring(lastSpace + 1)};
     }
     return new String[] {trimmed, ""};
-  }
-
-  private static String normalizePosition(String pos) {
-    if (pos == null) return "DELANTERO";
-    String lower = pos.toLowerCase();
-    if (lower.contains("delanter")
-        || lower.contains("forward")
-        || lower.contains("att")
-        || lower.contains("st")) {
-      return "DELANTERO";
-    }
-    if (lower.contains("medio") || lower.contains("midfield")) {
-      return "MEDIOCAMPISTA";
-    }
-    if (lower.contains("defen")) {
-      return "DEFENSOR";
-    }
-    if (lower.contains("arqu")
-        || lower.contains("goal")
-        || lower.contains("keeper")
-        || lower.contains("port")) {
-      return "ARQUERO";
-    }
-    return "DELANTERO";
-  }
-
-  private static String getPositionLabel(String key) {
-    return switch (key) {
-      case "DELANTERO" -> "Delanteros";
-      case "MEDIOCAMPISTA" -> "Mediocampistas";
-      case "DEFENSOR" -> "Defensores";
-      case "ARQUERO" -> "Arqueros";
-      default -> key;
-    };
-  }
-
-  private static String normalizeLeague(String league) {
-    if (league == null || league.isBlank()) {
-      return "OTRAS_LIGAS";
-    }
-    String l = league.trim().toUpperCase();
-    if (l.contains("BUNDESLIGA")) return "BUNDESLIGA";
-    if (l.contains("PREMIER")) return "PREMIER_LEAGUE";
-    if (l.contains("SERIE A") || l.contains("CALCIO")) return "SERIE_A";
-    if (l.contains("LIGUE 1")) return "LIGUE_1";
-    if (l.contains("PRIMERA") || l.contains("LIGA") || l.contains("SANTANDER")) return "LALIGA";
-    return "OTRAS_LIGAS";
-  }
-
-  private static String getLeagueLabel(String key) {
-    return switch (key) {
-      case "PREMIER_LEAGUE" -> "Premier League";
-      case "LALIGA" -> "LaLiga";
-      case "SERIE_A" -> "Serie A";
-      case "BUNDESLIGA" -> "Bundesliga";
-      case "LIGUE_1" -> "Ligue 1";
-      default -> "Otras Ligas";
-    };
   }
 }

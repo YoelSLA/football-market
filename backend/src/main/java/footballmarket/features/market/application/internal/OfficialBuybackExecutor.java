@@ -18,6 +18,7 @@ import footballmarket.features.market.domain.models.PlayerToken;
 import footballmarket.features.market.domain.models.UserCredit;
 import footballmarket.features.market.domain.records.OfficialBuybackReceipt;
 import footballmarket.features.market.domain.records.OfficialBuybackRequest;
+import footballmarket.features.market.domain.records.PartyBalanceSnapshot;
 import footballmarket.features.market.infraestructure.TokenListingRepository;
 import footballmarket.features.market.infraestructure.config.OfficialBuybackProperties;
 import footballmarket.features.quote.application.QuoteSource;
@@ -118,6 +119,20 @@ public class OfficialBuybackExecutor {
     this.settlement.transfer(
         accounts, tokens, buyer.getId(), seller.getId(), totalAmount, order.quantity());
 
+    PartyBalanceSnapshot buyerBalance =
+        PartyBalanceSnapshot.of(
+            buyerCreditsBefore,
+            accounts.get(buyer.getId()).getAvailableCredits(),
+            buyerTokensBefore,
+            tokens.get(buyer.getId()).getQuantity());
+
+    PartyBalanceSnapshot sellerBalance =
+        PartyBalanceSnapshot.of(
+            sellerCreditsBefore,
+            accounts.get(seller.getId()).getAvailableCredits(),
+            sellerTokensBefore,
+            tokens.get(seller.getId()).getQuantity());
+
     // 14. Auditoría inmutable en la misma transacción.
     MarketTransaction transaction =
         this.settlement.recordBuyback(
@@ -129,14 +144,8 @@ public class OfficialBuybackExecutor {
             discountPercentage,
             unitPrice,
             totalAmount,
-            buyerCreditsBefore,
-            accounts.get(buyer.getId()).getAvailableCredits(),
-            sellerCreditsBefore,
-            accounts.get(seller.getId()).getAvailableCredits(),
-            buyerTokensBefore,
-            tokens.get(buyer.getId()).getQuantity(),
-            sellerTokensBefore,
-            tokens.get(seller.getId()).getQuantity(),
+            buyerBalance,
+            sellerBalance,
             OffsetDateTime.now(this.marketClock));
 
     return new OfficialBuybackReceipt(

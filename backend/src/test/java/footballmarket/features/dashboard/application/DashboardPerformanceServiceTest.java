@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import footballmarket.features.dashboard.application.impl.DashboardPerformanceServiceImpl;
 import footballmarket.features.dashboard.infrastructure.DashboardRepository;
 import footballmarket.features.dashboard.infrastructure.projections.FmiBenchmarkProjection;
 import footballmarket.features.dashboard.presentation.dtos.response.DashboardPerformanceResponseDTO;
@@ -33,7 +34,7 @@ class DashboardPerformanceServiceTest {
   void setUp() {
     dashboardRepository = mock(DashboardRepository.class);
     portfolioService = mock(PortfolioService.class);
-    service = new DashboardPerformanceService(dashboardRepository, portfolioService);
+    service = new DashboardPerformanceServiceImpl(dashboardRepository, portfolioService);
   }
 
   @Nested

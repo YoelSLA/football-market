@@ -11,6 +11,59 @@ import java.util.Map;
 
 /** Fórmulas deterministas de rendimiento específico por posición. */
 public final class PositionalValuationCalculator {
+
+  private static final Map<GeneralPosition, Map<String, BigDecimal>> POSITIVE_WEIGHTS =
+      Map.of(
+          GeneralPosition.FORWARD,
+          Map.of(
+              "goalsPer90", new BigDecimal(".30"),
+              "assistsPer90", new BigDecimal(".20"),
+              "shots_per_match", new BigDecimal(".15"),
+              "key_passes_per_match", new BigDecimal(".15"),
+              "successful_dribbles_per_match", new BigDecimal(".10"),
+              "dribbleSuccess", new BigDecimal(".10")),
+          GeneralPosition.MIDFIELDER,
+          Map.of(
+              "pass_completion_percentage", new BigDecimal(".20"),
+              "key_passes_per_match", new BigDecimal(".15"),
+              "assistsPer90", new BigDecimal(".15"),
+              "passes_per_match", new BigDecimal(".10"),
+              "successful_long_balls_per_match", new BigDecimal(".10"),
+              "successful_crosses_per_match", new BigDecimal(".05"),
+              "successful_dribbles_per_match", new BigDecimal(".10"),
+              "tackles_per_match", new BigDecimal(".075"),
+              "interceptions_per_match", new BigDecimal(".075")),
+          GeneralPosition.DEFENDER,
+          Map.of(
+              "tackles_per_match", new BigDecimal(".20"),
+              "interceptions_per_match", new BigDecimal(".20"),
+              "clearances_per_match", new BigDecimal(".15"),
+              "blocksPerMatch", new BigDecimal(".15"),
+              "aerialWinRate", new BigDecimal(".15"),
+              "aerial_duels_won_per_match", new BigDecimal(".15")),
+          GeneralPosition.GOALKEEPER,
+          Map.of(
+              "saves_per_match", new BigDecimal(".40"),
+              "saveOutOfBox", new BigDecimal(".20"),
+              "pass_completion_percentage", new BigDecimal(".20"),
+              "aerialWinRate", new BigDecimal(".20")));
+
+  private static final Map<GeneralPosition, Map<String, BigDecimal>> PENALTY_WEIGHTS =
+      Map.of(
+          GeneralPosition.FORWARD,
+          Map.of(
+              "offsides_per_match", new BigDecimal(".30"),
+              "dispossessed_per_match", new BigDecimal(".40"),
+              "bad_controls_per_match", new BigDecimal(".30")),
+          GeneralPosition.MIDFIELDER,
+          Map.of(
+              "dispossessed_per_match", new BigDecimal(".55"),
+              "bad_controls_per_match", new BigDecimal(".45")),
+          GeneralPosition.DEFENDER,
+          Map.of("dribbled_past_per_match", new BigDecimal("1.0")),
+          GeneralPosition.GOALKEEPER,
+          Map.of());
+
   private PositionalValuationCalculator() {}
 
   public static PositionalValuation calculate(
@@ -19,7 +72,7 @@ public final class PositionalValuationCalculator {
       PreparedValuationMetrics metrics,
       ValuationProperties properties,
       Instant calculatedAt) {
-    Map<String, BigDecimal> weights = positiveWeights(metrics.position());
+    Map<String, BigDecimal> weights = POSITIVE_WEIGHTS.get(metrics.position());
     BigDecimal positive = ValuationMetricPipeline.weighted(metrics.values(), weights);
     BigDecimal disciplinePenalty = ValuationMetricPipeline.disciplinePenalty(metrics.values());
     BigDecimal disciplineAdjustment =
@@ -31,7 +84,8 @@ public final class PositionalValuationCalculator {
       raw = positive.add(disciplineAdjustment, ValuationMetricPipeline.CONTEXT);
     } else {
       performancePenalty =
-          ValuationMetricPipeline.weighted(metrics.values(), penaltyWeights(metrics.position()));
+          ValuationMetricPipeline.weighted(
+              metrics.values(), PENALTY_WEIGHTS.get(metrics.position()));
       performanceAdjustment =
           ValuationMetricPipeline.adjustment(
               properties.performanceMaximumImpact(), performancePenalty);
@@ -57,91 +111,5 @@ public final class PositionalValuationCalculator {
         result,
         metrics.imputedMetrics().toArray(String[]::new),
         calculatedAt);
-  }
-
-  private static Map<String, BigDecimal> positiveWeights(GeneralPosition position) {
-    return switch (position) {
-      case FORWARD ->
-          weights(
-              "goalsPer90",
-              ".30",
-              "assistsPer90",
-              ".20",
-              "shots_per_match",
-              ".15",
-              "key_passes_per_match",
-              ".15",
-              "successful_dribbles_per_match",
-              ".10",
-              "dribbleSuccess",
-              ".10");
-      case MIDFIELDER ->
-          weights(
-              "pass_completion_percentage",
-              ".20",
-              "key_passes_per_match",
-              ".15",
-              "assistsPer90",
-              ".15",
-              "passes_per_match",
-              ".10",
-              "successful_long_balls_per_match",
-              ".10",
-              "successful_crosses_per_match",
-              ".05",
-              "successful_dribbles_per_match",
-              ".10",
-              "tackles_per_match",
-              ".075",
-              "interceptions_per_match",
-              ".075");
-      case DEFENDER ->
-          weights(
-              "tackles_per_match",
-              ".20",
-              "interceptions_per_match",
-              ".20",
-              "clearances_per_match",
-              ".15",
-              "blocksPerMatch",
-              ".15",
-              "aerialWinRate",
-              ".15",
-              "aerial_duels_won_per_match",
-              ".15");
-      case GOALKEEPER ->
-          weights(
-              "saves_per_match",
-              ".40",
-              "saveOutOfBox",
-              ".20",
-              "pass_completion_percentage",
-              ".20",
-              "aerialWinRate",
-              ".20");
-    };
-  }
-
-  private static Map<String, BigDecimal> penaltyWeights(GeneralPosition position) {
-    return switch (position) {
-      case FORWARD ->
-          weights(
-              "offsides_per_match",
-              ".30",
-              "dispossessed_per_match",
-              ".40",
-              "bad_controls_per_match",
-              ".30");
-      case MIDFIELDER -> weights("dispossessed_per_match", ".55", "bad_controls_per_match", ".45");
-      case DEFENDER -> weights("dribbled_past_per_match", "1.0");
-      case GOALKEEPER -> Map.of();
-    };
-  }
-
-  private static Map<String, BigDecimal> weights(String... entries) {
-    java.util.LinkedHashMap<String, BigDecimal> result = new java.util.LinkedHashMap<>();
-    for (int index = 0; index < entries.length; index += 2)
-      result.put(entries[index], new BigDecimal(entries[index + 1]));
-    return Map.copyOf(result);
   }
 }

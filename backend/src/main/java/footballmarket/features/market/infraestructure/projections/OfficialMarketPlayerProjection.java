@@ -4,27 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /** Interfaz de proyección SQL para la consulta paginada consolidada del Mercado Oficial. */
-public interface OfficialMarketPlayerProjection {
-  Long getId();
-
-  String getName();
-
-  String getPosition();
-
-  String getNationality();
-
-  Long getTeamId();
-
-  String getTeamName();
-
-  String getTeamBadgeUrl();
-
-  Long getLeagueId();
-
-  String getLeagueName();
-
-  String getImageUrl();
-
+public interface OfficialMarketPlayerProjection extends BaseMarketPlayerProjection {
   // Campos de cotización embebida (nulos si el jugador no registra cotización)
   Long getQuoteId();
 

@@ -39,7 +39,7 @@ Referencia: https://swagger.io/
 
 ### Core
 
-- [ ] Separar profiles de testing para unitarios y e2e
+- [x] Separar profiles de testing para unitarios y e2e
 
 El comunicado identifica este requisito como el único punto Core pendiente de la entrega 2.
 
@@ -62,18 +62,18 @@ No hay requisitos indicados en esta sección.
 
 ### Funcionalidad
 
-- [ ] Cálculo de cotización de jugadores según estrategia
-- [ ] Compra/venta de tokens
-- [ ] Cotización de jugador a una fecha dada
-- [ ] Historial de operaciones
-- [ ] Ranking de jugadores según estrategia activa
+- [x] Cálculo de cotización de jugadores según estrategia
+- [x] Compra/venta de tokens
+- [x] Cotización de jugador a una fecha dada
+- [x] Historial de operaciones
+- [x] Ranking de jugadores según estrategia activa
 
 ### Nuevos requisitos de la entrega 2
 
-- [ ] Agregar visualización de datos de usuario con gráficos en el frontend.
-- [ ] Pensar una feature adicional para el TP.
-- [ ] Planificar la feature adicional.
-- [ ] Implementar la feature adicional.
+- [x] Agregar visualización de datos de usuario con gráficos en el frontend.
+- [x] Pensar una feature adicional para el TP.
+- [x] Planificar la feature adicional.
+- [x] Implementar la feature adicional.
 - [ ] Presentar la feature adicional como parte de la entrega.
 
 El objetivo de la feature adicional es ejercitar la creatividad, la capacidad de invención y el desarrollo de producto.
@@ -112,13 +112,13 @@ Estos ejemplos no constituyen una elección de feature para el proyecto ni requi
 
 ### Core
 
-- [ ] Crear un test de arquitectura
-- [ ] Auditoría de Web-Services
-- [ ] Loguear `<timestamp,user,operación/metodo,parámetros,tiempoDeEjecucion>` de los servicios publicados con Spring utilizando Log4j/logback
+- [x] Crear un test de arquitectura
+- [x] Auditoría de Web-Services
+- [x] Loguear `<timestamp,user,operación/metodo,parámetros,tiempoDeEjecucion>` de los servicios publicados con Spring utilizando Log4j/logback
 - [ ] Crear TAG en GitHub
 - [ ] Confeccionar Release Notes de entrega 3
-- [ ] Configurar Spring Boot Prometheus para métricas
-- [ ] Configurar Spring Boot Actuator para endpoints de monitoreo
+- [x] Configurar Spring Boot Prometheus para métricas
+- [x] Configurar Spring Boot Actuator para endpoints de monitoreo
 
 Referencias:
 
@@ -136,5 +136,5 @@ No hay requisitos indicados en esta sección.
 
 ### Funcionalidad
 
-- [ ] Optimizar ranking de jugadores según estrategia activa para alta frecuencia de consultas
-- [ ] Endpoint de métricas avanzadas
+- [x] Optimizar ranking de jugadores según estrategia activa para alta frecuencia de consultas
+- [x] Endpoint de métricas avanzadas

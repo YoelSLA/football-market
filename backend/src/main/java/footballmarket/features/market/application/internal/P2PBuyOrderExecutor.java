@@ -17,6 +17,7 @@ import footballmarket.features.market.domain.models.TokenListing;
 import footballmarket.features.market.domain.models.UserCredit;
 import footballmarket.features.market.domain.records.BuyListingRequest;
 import footballmarket.features.market.domain.records.ListingIdentity;
+import footballmarket.features.market.domain.records.PartyBalanceSnapshot;
 import footballmarket.features.market.infraestructure.TokenListingRepository;
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -127,19 +128,22 @@ public class P2PBuyOrderExecutor {
     // Reutiliza el instante validado, aunque el reloj avance durante la liquidación.
     listing.markSold(validatedAt);
 
+    PartyBalanceSnapshot buyerBalance =
+        PartyBalanceSnapshot.of(
+            buyerBefore,
+            accounts.get(buyer.getId()).getAvailableCredits(),
+            buyerTokensBefore,
+            tokens.get(buyer.getId()).getQuantity());
+
+    PartyBalanceSnapshot sellerBalance =
+        PartyBalanceSnapshot.of(
+            sellerBefore,
+            accounts.get(seller.getId()).getAvailableCredits(),
+            sellerTokensBefore,
+            tokens.get(seller.getId()).getQuantity());
+
     return this.settlement.recordP2P(
-        buyer,
-        seller,
-        listing,
-        buyerBefore,
-        accounts.get(buyer.getId()).getAvailableCredits(),
-        sellerBefore,
-        accounts.get(seller.getId()).getAvailableCredits(),
-        buyerTokensBefore,
-        tokens.get(buyer.getId()).getQuantity(),
-        sellerTokensBefore,
-        tokens.get(seller.getId()).getQuantity(),
-        validatedAt);
+        buyer, seller, listing, buyerBalance, sellerBalance, validatedAt);
   }
 
   private User resolveBuyer(String buyerEmail) {
