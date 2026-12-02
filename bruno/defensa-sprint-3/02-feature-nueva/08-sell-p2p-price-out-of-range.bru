@@ -1,0 +1,39 @@
+meta {
+  name: 08 - Publicar P2P precio fuera de banda 80%-120% (Error 409)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/orders/sell
+  body: json
+  auth: bearer
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "playerId": {{playerId}},
+    "quantity": 1,
+    "unitPrice": 999999
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-026 (US2): Demuestra el rechazo con `409 Conflict` (`INVALID_LISTING_PRICE`) cuando el precio elegido sale de la banda permitida del 80%–120% de la cotización vigente.
+}

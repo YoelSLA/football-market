@@ -1,0 +1,30 @@
+meta {
+  name: 02 - Consultar Dashboard consolidado (SPEC-031)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/dashboard/overview
+  body: none
+  auth: bearer
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-031: Resumen ejecutivo consolidado (Net Worth, P&L realizado/no realizado, liquidez, tokens en custodia vs reservados, asignación de cartera, pulso de mercado, top movers y mejores ofertas P2P).
+}

@@ -1,0 +1,35 @@
+meta {
+  name: 03 - Listado de jugadores (Caché 5 min)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/players?page=0&size=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 0
+  size: 20
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-034: Listado paginado del catálogo cacheado en Caffeine con claves determinísticas por filtros y paginación (TTL 5 min, máx. 256 entradas).
+}

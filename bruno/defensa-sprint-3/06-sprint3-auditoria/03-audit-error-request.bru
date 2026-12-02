@@ -1,0 +1,35 @@
+meta {
+  name: 03 - Auditoría de petición autenticada con error (400)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/rankings/score?page=-1&size=200
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: -1
+  size: 200
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-036: Demuestra que las invocaciones autenticadas que terminan en error de validación (`400 Bad Request`) también generan su registro completo de auditoría en SLF4J/Logback.
+}

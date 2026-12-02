@@ -1,4 +1,5 @@
 export type {
+	BusinessMetricsResponseDTO,
 	BuyListingRequestDTO,
 	CancelListingResponseDTO,
 	MarketBiasDTO,
@@ -26,6 +27,8 @@ export type {
 } from "./dtos";
 
 export type {
+	BusinessMetrics,
+	BusinessMetricsScope,
 	BuyEstimation,
 	BuyQuantityForm,
 	BuyResult,

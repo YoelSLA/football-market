@@ -1,0 +1,30 @@
+meta {
+  name: 04 - Detalle de jugador (Caché 5 min)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/players/1
+  body: none
+  auth: bearer
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-034: Detalle de jugador cacheado por identificador `{{playerId}}` (TTL 5 min).
+}

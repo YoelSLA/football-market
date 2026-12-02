@@ -1,0 +1,40 @@
+meta {
+  name: 01 - Auditoría autenticada con parámetros (excluye leagueId)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/rankings/score?page=0&size=5&position=Forward&leagueId=1
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 0
+  size: 5
+  position: Forward
+  leagueId: 1
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-036: Al revisar el log del backend (`HTTP request audit: ...`), muestra:
+  - `timestamp`, `user=<email del JWT>`, `method=GET`, `operation=/api/rankings/score`, `durationMs=...`
+  - `parameters={page=[0], position=[Forward], size=[5]}`
+  - Excluye automáticamente `leagueId` por ser un identificador de consulta.
+}

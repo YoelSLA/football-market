@@ -3,6 +3,7 @@
  * Utiliza claves independientes por jugador para cotización real.
  */
 import type {
+	BusinessMetricsScope,
 	CommunityMarketCriteria,
 	OfficialMarketCriteria,
 } from "@/features/market/types";
@@ -29,4 +30,7 @@ export const marketQueryKeys = {
 		sort?: string;
 	}) => ["market", "listings", "mine", params] as const,
 	trends: () => ["market", "trends"] as const,
+	businessMetricsAll: () => ["market", "business-metrics"] as const,
+	businessMetrics: (scope: BusinessMetricsScope) =>
+		["market", "business-metrics", scope] as const,
 };
