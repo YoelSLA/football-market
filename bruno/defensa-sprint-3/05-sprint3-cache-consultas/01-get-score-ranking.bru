@@ -1,0 +1,40 @@
+meta {
+  name: 01 - Ranking por score (Caché 5 min)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/rankings/score?page=0&size=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 0
+  size: 20
+  ~name: Messi
+  ~leagueId: 1
+  ~position: Forward
+  ~order: desc
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-034 (REQ-S3-04): Ranking de jugadores por score optimizado para alta frecuencia con Spring Cache + Caffeine (TTL 5 min, máx. 128 entradas).
+  Ejecutar 2 veces seguidas para comparar el tiempo de respuesta (miss -> hit) y verificar `cache_gets_total` en `/actuator/prometheus`.
+}

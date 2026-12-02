@@ -329,3 +329,16 @@ export interface MarketTrends {
 	totalTradedCredits: number;
 	isEmpty: boolean;
 }
+
+export type BusinessMetricsScope = "historical" | "current";
+
+export interface BusinessMetrics {
+	purchases: number;
+	sales: number;
+	cancelledListings: number;
+	tokensTransferred: number;
+	creditsTradedInCents: number;
+	creditsTraded: number;
+	totalOperations: number;
+	queriedAt: string;
+}

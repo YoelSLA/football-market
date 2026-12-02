@@ -1,0 +1,38 @@
+meta {
+  name: 06 - Venta oficial inmediata / Buyback (SPEC-026)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/orders/sell-official
+  body: json
+  auth: bearer
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "playerId": {{playerId}},
+    "quantity": 5
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-026 (US1): Venta inmediata de tokens libres al superusuario con comisión configurable (10% por defecto), liquidación atómica y actualización de tenencias y métricas de negocio.
+}

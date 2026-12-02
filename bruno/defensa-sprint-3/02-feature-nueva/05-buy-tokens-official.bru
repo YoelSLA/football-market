@@ -1,0 +1,38 @@
+meta {
+  name: 05 - Comprar tokens al superusuario (generar stock/demanda)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/orders/buy
+  body: json
+  auth: bearer
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "playerId": {{playerId}},
+    "quantity": 10
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-026 (US3): Verifica que la compra oficial directa al superusuario mantiene su flujo intacto y asegura tokens libres del jugador `{{playerId}}` para demostrar buyback, publicación P2P y presión de demanda.
+}

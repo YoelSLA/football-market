@@ -1,0 +1,30 @@
+meta {
+  name: 01 - Métricas históricas de negocio (PostgreSQL)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/business-metrics/historical
+  body: none
+  auth: bearer
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-035 (US1): Totales históricos persistidos de compras, ventas, publicaciones canceladas, tokens transferidos y créditos negociados, más `queriedAt`. Sin datos personales ni identificadores individuales.
+}

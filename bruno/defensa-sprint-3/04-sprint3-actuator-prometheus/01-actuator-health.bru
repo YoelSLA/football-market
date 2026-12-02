@@ -1,0 +1,26 @@
+meta {
+  name: 01 - Actuator Health (público, estado mínimo)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/actuator/health
+  body: none
+  auth: none
+}
+
+headers {
+  accept: application/json
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-032: Endpoint público de salud (`/actuator/health`) sin JWT, exponiendo únicamente el estado mínimo (`UP`) sin detalles internos sensibles.
+}

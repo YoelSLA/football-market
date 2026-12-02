@@ -35,13 +35,13 @@
 
 .header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: ds.$space-md;
+	gap: ds.$space-xs ds.$space-md;
 	flex-shrink: 0;
 	box-sizing: border-box;
 	width: 100%;
-	height: 80px;
 	min-height: 80px;
 	padding: 0;
 
@@ -84,6 +84,16 @@
 		min-width: 0;
 	}
 
+	&__titleRow {
+		// 3. 🧩 Layout
+		display: flex;
+		align-items: center;
+		gap: 12px;
+
+		// 4. 📦 Box Model
+		min-width: 0;
+	}
+
 	&__title {
 		margin: 0;
 		font-size: 20px;
@@ -113,6 +123,93 @@
 			justify-content: flex-start;
 		}
 	}
+}
+
+.viewTabs {
+	// 3. 🧩 Layout
+	display: inline-flex;
+	align-items: center;
+	gap: ds.$space-3xs;
+	flex-shrink: 0;
+
+	// 4. 📦 Box Model
+	padding: 3px;
+	border-radius: 10px;
+
+	// 6. 🎨 Visual
+	background-color: ds.$surface-data-control;
+	border: 1px solid ds.$border-panel-mid;
+}
+
+.viewTab {
+	// 3. 🧩 Layout
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+
+	// 4. 📦 Box Model
+	padding: 5px 12px;
+	border-radius: 7px;
+
+	// 5. 🔤 Typography
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+
+	// 6. 🎨 Visual
+	background-color: ds.$surface-transparent;
+	border: 1px solid ds.$border-transparent;
+	color: ds.$text-dimmed-on-dark;
+
+	// 7. ⚙️ Behavior
+	cursor: pointer;
+
+	// 8. ✨ Animation
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
+
+	&:hover {
+		// 6. 🎨 Visual
+		background-color: ds.$surface-glass-subtle;
+		color: ds.$text-strong-on-dark;
+	}
+
+	&:focus-visible {
+		// 6. 🎨 Visual
+		outline: 2px solid ds.$focus-ring-dark;
+		outline-offset: 2px;
+	}
+
+	&_active {
+		// 5. 🔤 Typography
+		font-weight: 700;
+
+		// 6. 🎨 Visual
+		background-color: ds.$surface-data-control-active;
+		border-color: ds.$action-selected-accent-border;
+		color: ds.$accent-gain;
+
+		&:hover {
+			// 6. 🎨 Visual
+			background-color: ds.$surface-data-control-active;
+			color: ds.$accent-gain;
+		}
+	}
+}
+
+.panel {
+	// 3. 🧩 Layout
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: ds.$space-2xs;
+
+	// 4. 📦 Box Model
+	min-width: 0;
+	min-height: 0;
 }
 
 .chartsRow {

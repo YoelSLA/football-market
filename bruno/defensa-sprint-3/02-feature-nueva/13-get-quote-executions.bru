@@ -1,0 +1,34 @@
+meta {
+  name: 13 - Consultar ejecuciones y auditoría de recálculos (SPEC-028)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/quotes/executions?date={{executionDate}}
+  body: none
+  auth: bearer
+}
+
+params:query {
+  date: {{executionDate}}
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-028: Devuelve el resumen auditable de las corridas finalizadas para `{{executionDate}}`, distinguiendo el tipo de recálculo (habitual vs solo demanda), origen (`MANUAL`/`AUTOMATIC`) y ventana de demanda aplicada.
+}

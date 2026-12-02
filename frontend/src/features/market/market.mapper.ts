@@ -1,5 +1,7 @@
 import type { Player } from "@/features/players";
 import type {
+	BusinessMetrics,
+	BusinessMetricsResponseDTO,
 	BuyResult,
 	CancelListingResult,
 	CommunityMarketPlayer,
@@ -691,5 +693,37 @@ export function toMarketTrends(dto: MarketTrendsResponseDTO): MarketTrends {
 		totalTradedTokens,
 		totalTradedCredits,
 		isEmpty,
+	};
+}
+
+function isBusinessMetricsResponseDTO(
+	value: unknown,
+): value is BusinessMetricsResponseDTO {
+	if (typeof value !== "object" || value === null) return false;
+	const candidate = value as Record<string, unknown>;
+	return (
+		isSafeNonNegativeInteger(candidate.purchases) &&
+		isSafeNonNegativeInteger(candidate.sales) &&
+		isSafeNonNegativeInteger(candidate.cancelledListings) &&
+		isFiniteNumber(candidate.tokensTransferred) &&
+		candidate.tokensTransferred >= 0 &&
+		isSafeNonNegativeInteger(candidate.creditsTradedInCents) &&
+		isIsoInstant(candidate.queriedAt)
+	);
+}
+
+export function toBusinessMetrics(value: unknown): BusinessMetrics {
+	if (!isBusinessMetricsResponseDTO(value)) {
+		throw new Error("INVALID_BUSINESS_METRICS_RESPONSE");
+	}
+	return {
+		purchases: value.purchases,
+		sales: value.sales,
+		cancelledListings: value.cancelledListings,
+		tokensTransferred: value.tokensTransferred,
+		creditsTradedInCents: value.creditsTradedInCents,
+		creditsTraded: value.creditsTradedInCents / 100,
+		totalOperations: value.purchases + value.sales,
+		queriedAt: value.queriedAt,
 	};
 }

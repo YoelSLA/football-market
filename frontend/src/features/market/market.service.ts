@@ -5,6 +5,7 @@ import {
 } from "@/features/market/constants";
 import { getErrorCode, http } from "@/infrastructure/http";
 import {
+	toBusinessMetrics,
 	toBuyResult,
 	toCancelListingResult,
 	toMarketListings,
@@ -20,6 +21,8 @@ import {
 	toUserOrdersPage,
 } from "./market.mapper";
 import type {
+	BusinessMetrics,
+	BusinessMetricsScope,
 	BuyResult,
 	CancelListingResult,
 	CommunityMarketCriteria,
@@ -227,6 +230,21 @@ async function getTrends(signal?: AbortSignal): Promise<MarketTrends> {
 	return toMarketTrends(data);
 }
 
+async function getBusinessMetrics(
+	scope: BusinessMetricsScope,
+	signal?: AbortSignal,
+): Promise<BusinessMetrics> {
+	const path =
+		scope === "historical"
+			? "/business-metrics/historical"
+			: "/business-metrics/current";
+	const { data } = await http.get<unknown>(path, {
+		authenticated: true,
+		signal,
+	});
+	return toBusinessMetrics(data);
+}
+
 export const marketService = {
 	getCurrentQuote,
 	buyTokens,
@@ -239,4 +257,5 @@ export const marketService = {
 	getMyListings,
 	cancelListing,
 	getTrends,
+	getBusinessMetrics,
 };

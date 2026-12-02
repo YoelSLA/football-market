@@ -1,0 +1,35 @@
+meta {
+  name: 03 - Consultar rendimiento vs benchmark FMI (SPEC-031)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/dashboard/performance?range=1M
+  body: none
+  auth: bearer
+}
+
+params:query {
+  range: 1M
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-031: Serie temporal del valor del portfolio del usuario comparada contra el Football Market Index (FMI base 100).
+  Valores admitidos para `range`: `1M`, `3M`, `ALL`.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: 03 - Verificar usuario actual y saldo
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  Verifica que `auth_token` sea válido y muestra los datos y saldo de créditos del usuario autenticado.
+}

@@ -1,0 +1,50 @@
+meta {
+  name: 07 - Publicar tokens P2P con precio elegido (SPEC-026)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/orders/sell
+  body: json
+  auth: bearer
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "playerId": {{playerId}},
+    "quantity": 2,
+    "unitPrice": 85
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    const listingId = res.getBody().listingId;
+    if (listingId) {
+      bru.setVar('listingId', String(listingId));
+    }
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-026 (US2): Publica tokens en el mercado P2P con precio unitario personalizado dentro de la banda 80%–120% de la cotización vigente.
+  Ajustar `unitPrice` según la cotización vigente vista en el paso 04 (o quitar `unitPrice` para usar la cotización vigente por defecto).
+  Al responder `201`, guarda automáticamente `listingId` para usar en el paso 10 (cancelación).
+}

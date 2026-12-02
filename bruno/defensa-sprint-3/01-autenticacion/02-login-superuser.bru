@@ -1,0 +1,44 @@
+meta {
+  name: 02 - Login superusuario (guarda superuser_token)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "email": "{{superuserEmail}}",
+    "password": "{{superuserPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const token = res.getBody().token;
+    if (token) {
+      bru.setVar('superuser_token', token);
+    }
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  Inicia sesión como SUPERUSER (configurar `superuserEmail` y `superuserPassword` en el entorno `local` de Bruno sin versionar credenciales).
+  Guarda automáticamente el JWT en `superuser_token`, requerido por `POST /api/quotes/recalculate/market-demand`.
+}

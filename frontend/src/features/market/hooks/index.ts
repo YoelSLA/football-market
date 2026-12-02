@@ -10,6 +10,7 @@ export {
 } from "./pages";
 export {
 	type MarketPlayerQuoteState,
+	useBusinessMetricsQuery,
 	useHotPlayerIds,
 	useMarketQuotesQuery,
 	useMarketTrendsQuery,

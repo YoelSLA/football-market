@@ -1,0 +1,41 @@
+meta {
+  name: 12 - Recalcular cotizaciones combinando score + demanda (SPEC-028)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/quotes/recalculate
+  body: json
+  auth: bearer
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+body:json {
+  {
+    "strategy": "POSITIONAL_PERFORMANCE",
+    "adjustmentFactor": 0.50,
+    "variationCap": 0.25,
+    "minPriceFloor": 1
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-028 (US2): Recálculo habitual combinando el score deportivo con el ajuste de oferta-demanda, respetando el tope de variación y el precio mínimo.
+  Al finalizar, también invalida las cachés afectadas (SPEC-034).
+}

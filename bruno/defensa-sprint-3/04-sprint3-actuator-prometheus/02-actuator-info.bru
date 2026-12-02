@@ -1,0 +1,26 @@
+meta {
+  name: 02 - Actuator Info (público, metadata no sensible)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/actuator/info
+  body: none
+  auth: none
+}
+
+headers {
+  accept: application/json
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-032: Endpoint público (`/actuator/info`) sin JWT, con el nombre y descripción públicos del backend y sin secretos ni variables de entorno.
+}
