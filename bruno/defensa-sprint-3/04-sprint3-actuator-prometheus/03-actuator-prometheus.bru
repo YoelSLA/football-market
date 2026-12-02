@@ -1,0 +1,27 @@
+meta {
+  name: 03 - Actuator Prometheus (métricas sin JWT)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/actuator/prometheus
+  body: none
+  auth: none
+}
+
+headers {
+  accept: text/plain
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-032 / SPEC-033: Endpoint público compatible con Prometheus sin JWT.
+  Expone métricas estándar de JVM, CPU, HTTP, hits/misses de Caffeine (`cache_gets_total`) y contadores de negocio Micrometer (`footballmarket_business_*`).
+}

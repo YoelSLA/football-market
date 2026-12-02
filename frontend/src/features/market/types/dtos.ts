@@ -231,3 +231,12 @@ export interface MarketTrendsResponseDTO {
 	totalTradedTokens: number;
 	totalTradedCredits: number;
 }
+
+export interface BusinessMetricsResponseDTO {
+	purchases: number;
+	sales: number;
+	cancelledListings: number;
+	tokensTransferred: number;
+	creditsTradedInCents: number;
+	queriedAt: string;
+}

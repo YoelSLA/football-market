@@ -363,5 +363,109 @@ class PlayerIdentityMatcherTest {
               "Yussuf Poulsen", null, "Hamburg", "Soccer", LocalDate.of(1994, 6, 15), "Denmark");
       assertThat(matcher.matches(poulsen, candPoulsen)).isTrue();
     }
+
+    @Test
+    @DisplayName("matchesRoster descarta candidato nulo o deporte no-Soccer")
+    void matchesRosterRejectsNullCandidateOrNonSoccer() {
+      League league = new League("La Liga");
+      Team team = new Team("Real Madrid", league, true);
+      Player player = new Player("Vinicius Junior", team, "Forward");
+
+      assertThat(matcher.matchesRoster(player, null)).isFalse();
+
+      Candidate nullSport = new Candidate("Vinicius Junior", null, "Real Madrid", null, null, null);
+      Candidate basket =
+          new Candidate("Vinicius Junior", null, "Real Madrid", "Basketball", null, null);
+      assertThat(matcher.matchesRoster(player, nullSport)).isFalse();
+      assertThat(matcher.matchesRoster(player, basket)).isFalse();
+    }
+
+    @Test
+    @DisplayName("matchesRoster descarta club incompatible o equipo candidato contradictorio")
+    void matchesRosterRejectsIncompatibleClub() {
+      League league = new League("La Liga");
+      Team team = new Team("Real Madrid", league, true);
+      Player player = new Player("Vinicius Junior", team, "Forward");
+
+      Candidate candBarcelona =
+          new Candidate("Vinicius Junior", null, "Barcelona", "Soccer", null, null);
+      assertThat(matcher.matchesRoster(player, candBarcelona)).isFalse();
+
+      Candidate candBlankTeam = new Candidate("Vinicius Junior", null, "   ", "Soccer", null, null);
+      assertThat(matcher.matchesRoster(player, candBlankTeam)).isTrue();
+    }
+
+    @Test
+    @DisplayName("matchesRoster evalúa compatibilidad de nombres por tokens y prefijos")
+    void matchesRosterEvaluatesTokenAndPrefixCompatibility() {
+      League league = new League("Premier League");
+      Team team = new Team("Manchester City", league, true);
+      Player alvarez = new Player("Julián Álvarez", team, "Forward");
+      alvarez.updateOptionalDetails(LocalDate.of(2000, 1, 31), "Argentina");
+
+      // Primer token empieza por inicial o prefijo con mismo apellido
+      Candidate initialCandidate =
+          new Candidate(
+              "J Alvarez",
+              null,
+              "Manchester City",
+              "Soccer",
+              LocalDate.of(2000, 1, 31),
+              "Argentina");
+      assertThat(matcher.matchesRoster(alvarez, initialCandidate)).isTrue();
+
+      // Tokens reordenados (mismo set de palabras)
+      Candidate reorderedCandidate =
+          new Candidate(
+              "Alvarez Julian",
+              null,
+              "Manchester City",
+              "Soccer",
+              LocalDate.of(2000, 1, 31),
+              "Argentina");
+      assertThat(matcher.matchesRoster(alvarez, reorderedCandidate)).isTrue();
+
+      // Nombres totalmente distintos con misma fecha y equipo son descartados
+      Candidate differentName =
+          new Candidate(
+              "Erling Haaland",
+              null,
+              "Manchester City",
+              "Soccer",
+              LocalDate.of(2000, 1, 31),
+              "Norway");
+      assertThat(matcher.matchesRoster(alvarez, differentName)).isFalse();
+    }
+
+    @Test
+    @DisplayName(
+        "matchesRoster rechaza nombre compatible no exacto cuando la nacionalidad discrepa")
+    void matchesRosterRejectsCompatibleNameWithDifferentNationality() {
+      League league = new League("Premier League");
+      Team team = new Team("Manchester City", league, true);
+      Player player = new Player("Bernardo Silva", team, "Midfielder");
+      player.updateOptionalDetails(LocalDate.of(1994, 8, 10), "Portugal");
+
+      Candidate compatibleDifferentCountry =
+          new Candidate(
+              "Bernardo", null, "Manchester City", "Soccer", LocalDate.of(1994, 8, 10), "Spain");
+      assertThat(matcher.matchesRoster(player, compatibleDifferentCountry)).isFalse();
+
+      Candidate compatibleNullCountry =
+          new Candidate(
+              "Bernardo", null, "Manchester City", "Soccer", LocalDate.of(1994, 8, 10), null);
+      assertThat(matcher.matchesRoster(player, compatibleNullCountry)).isTrue();
+    }
+
+    @Test
+    @DisplayName("matchesRoster acepta prefijo de 4 caracteres en nombres de club")
+    void matchesRosterAcceptsFourCharacterClubPrefix() {
+      League league = new League("Bundesliga");
+      Team dortmund = new Team("Borussia Dortmund", league, true);
+      Player brandt = new Player("Julian Brandt", dortmund, "Midfielder");
+      Candidate candDort =
+          new Candidate("Julian Brandt", null, "Boru Dortmund", "Soccer", null, null);
+      assertThat(matcher.matchesRoster(brandt, candDort)).isTrue();
+    }
   }
 }

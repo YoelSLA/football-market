@@ -1,0 +1,39 @@
+meta {
+  name: 06 - Catálogo del mercado P2P (Caché ~10s aislada por viewerId)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/market/p2p?page=0&size=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 0
+  size: 20
+  ~search: Messi
+  ~leagueId: 1
+  ~position: Forward
+  ~sort: price,asc
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-034 (US2): Mercado P2P cacheado ~10 segundos con clave aislada por `viewerId` obtenido del JWT autenticado, evitando mezclar respuestas personalizadas entre usuarios.
+}

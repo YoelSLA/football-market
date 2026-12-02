@@ -1,0 +1,32 @@
+meta {
+  name: 11 - Recalcular cotizaciones solo por oferta-demanda (SPEC-028)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/quotes/recalculate/market-demand
+  body: none
+  auth: bearer
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{superuser_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-028 (US3): Recálculo manual de todos los jugadores elegibles aplicando exclusivamente el ajuste de oferta-demanda de la ventana configurada (sin consultar scores deportivos).
+  Requiere rol `SUPERUSER` (ejecutar primero `01 - Autenticación / 02 - Login superusuario`).
+  Al finalizar, también invalida las cachés afectadas (SPEC-034).
+}

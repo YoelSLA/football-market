@@ -1,0 +1,14 @@
+script:pre-request {
+  if (!bru.getEnvVar('baseUrl') && !bru.getVar('baseUrl')) {
+    bru.setVar('baseUrl', 'http://localhost:8080');
+  }
+  if (!bru.getEnvVar('playerId') && !bru.getVar('playerId')) {
+    bru.setVar('playerId', '2');
+  }
+  if (!bru.getEnvVar('listingId') && !bru.getVar('listingId')) {
+    bru.setVar('listingId', '1');
+  }
+  if (!bru.getEnvVar('executionDate') && !bru.getVar('executionDate')) {
+    bru.setVar('executionDate', new Date().toISOString().slice(0, 10));
+  }
+}

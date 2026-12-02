@@ -1,22 +1,21 @@
 services:
   prometheus:
     image: prom/prometheus:v3.16.0
+    network_mode: host
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
-    extra_hosts:
-      - host.docker.internal:host-gateway
+      - --web.listen-address=127.0.0.1:9090
     volumes:
       - prometheus-data:/prometheus
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    networks:
-      - monitoring
 
   grafana:
     image: grafana/grafana:13.3.2
-    ports:
-      - "127.0.0.1:3000:3000"
+    network_mode: host
     environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "3000"
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Define GRAFANA_ADMIN_USER fuera del repositorio}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Define GRAFANA_ADMIN_PASSWORD fuera del repositorio}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
@@ -25,12 +24,6 @@ services:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning/:/etc/grafana/provisioning/:ro
       - ./grafana/dashboards/:/etc/grafana/dashboards/:ro
-    networks:
-      - monitoring
-
-networks:
-  monitoring:
-    driver: bridge
 
 volumes:
   prometheus-data:

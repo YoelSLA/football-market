@@ -1,0 +1,30 @@
+meta {
+  name: 02 - Filtros globales de jugadores (Caché 60 min)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/players/filters
+  body: none
+  auth: bearer
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-034: Opciones globales de filtros del catálogo cacheadas en Caffeine (TTL 60 min, se invalida tras sincronización de jugadores).
+}

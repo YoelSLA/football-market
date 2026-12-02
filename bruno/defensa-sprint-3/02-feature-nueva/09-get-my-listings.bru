@@ -1,0 +1,36 @@
+meta {
+  name: 09 - Consultar mis órdenes P2P (SPEC-030)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/listings/mine?page=0&size=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 0
+  size: 20
+  ~status: ACTIVE
+}
+
+headers {
+  accept: application/json
+}
+
+auth:bearer {
+  token: {{auth_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+}
+
+docs {
+  SPEC-030: Lista paginada de publicaciones de venta propias ordenadas por más recientes (`ACTIVE`, `SOLD`, `CANCELLED`, `EXPIRED`).
+}

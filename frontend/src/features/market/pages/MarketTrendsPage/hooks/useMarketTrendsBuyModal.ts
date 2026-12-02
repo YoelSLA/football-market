@@ -225,6 +225,9 @@ export function useMarketTrendsBuyModal() {
 					queryKey: marketQueryKeys.trends(),
 				}),
 				queryClient.invalidateQueries({
+					queryKey: marketQueryKeys.businessMetricsAll(),
+				}),
+				queryClient.invalidateQueries({
 					queryKey: marketQueryKeys.currentQuote(selectedPlayer.id),
 				}),
 				queryClient.invalidateQueries({
